@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
-import { DocumentsController } from './documents.controller';
-import { DocumentsService } from './documents.service';
+import { ClientsModule } from '../clients/clients.module.js';
+import { DocumentsController } from './documents.controller.js';
+import { DocumentsService } from './documents.service.js';
 
 @Module({
+  imports: [ClientsModule],
   controllers: [DocumentsController],
   providers: [DocumentsService],
 })

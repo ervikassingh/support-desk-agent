@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
 import os
 import uuid
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 from pydantic import BaseModel, Field, model_validator
@@ -59,6 +61,22 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Support Desk Agent", version="0.2.0", lifespan=lifespan)
+
+
+def bearer_ok(authorization: str | None, expected: str) -> bool:
+    presented = (authorization or "").removeprefix("Bearer ").strip()
+    if not presented or len(presented) != len(expected):
+        return False
+    return hmac.compare_digest(presented, expected)
+
+
+@app.middleware("http")
+async def require_internal_token(request: Request, call_next):
+    if request.url.path == "/health" or bearer_ok(
+        request.headers.get("authorization"), settings.agent_auth_token
+    ):
+        return await call_next(request)
+    return JSONResponse(status_code=401, content={"detail": "unauthorized"})
 
 
 class ChatRequest(BaseModel):

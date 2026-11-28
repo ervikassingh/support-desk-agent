@@ -1,5 +1,5 @@
 import { Body, Controller, Post } from '@nestjs/common';
-import { ChatService } from './chat.service';
+import { ChatService } from './chat.service.js';
 
 type ChatBody = {
   message: string;

@@ -64,6 +64,7 @@ Reads the root `.env`, then `apps/rag/.env` (later wins).
 | Variable | Default |
 | --- | --- |
 | `DATABASE_URL`, `REDIS_URL` | local Postgres and Redis |
+| `RAG_AUTH_TOKEN` | required. Checked on every route except `/health`. Must match the api and the agent |
 | `UPLOADS_DIR` | `<repo>/data/uploads` |
 | `OPENROUTER_API_KEY` | required |
 | `MAIN_MODEL`, `JUDGE_MODEL` | `anthropic/claude-haiku-4.5`, `openai/gpt-4.1` |

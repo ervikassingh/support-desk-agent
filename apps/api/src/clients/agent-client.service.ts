@@ -21,11 +21,12 @@ export type ApprovalRequest = {
 @Injectable()
 export class AgentClientService {
   private readonly logger = new Logger(AgentClientService.name);
+  private readonly baseUrl: string;
+  private readonly authorization: string;
 
-  constructor(private readonly config: ConfigService) {}
-
-  private get baseUrl(): string {
-    return this.config.get<string>('AGENT_URL') ?? 'http://localhost:8000';
+  constructor(config: ConfigService) {
+    this.baseUrl = config.get<string>('AGENT_URL') ?? 'http://localhost:8000';
+    this.authorization = `Bearer ${config.getOrThrow<string>('AGENT_AUTH_TOKEN').trim()}`;
   }
 
   async chat(body: ChatRequest): Promise<ChatResponse> {
@@ -36,11 +37,17 @@ export class AgentClientService {
     return this.postJson(`/threads/${encodeURIComponent(threadId)}/resume`, body);
   }
 
-  async getJson<T>(path: string): Promise<T> {
+  getJson<T>(path: string): Promise<T> {
+    return this.request<T>(path);
+  }
+
+  async request<T>(path: string, init?: RequestInit): Promise<T> {
     const url = `${this.baseUrl}${path}`;
     let res: Response;
     try {
-      res = await fetch(url);
+      const headers = new Headers(init?.headers);
+      headers.set('Authorization', this.authorization);
+      res = await fetch(url, { ...init, headers });
     } catch (error) {
       this.logger.error(`Agent unreachable at ${url}`, error instanceof Error ? error.stack : undefined);
       throw new ServiceUnavailableException(
@@ -67,7 +74,7 @@ export class AgentClientService {
     try {
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: this.authorization },
         body: JSON.stringify(body),
       });
 

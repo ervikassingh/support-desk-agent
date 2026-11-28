@@ -1,20 +1,24 @@
 # api
 
-NestJS backend-for-frontend on `:3001`. It is the only service the browser calls. It validates input, forwards chat and approvals to the agent, and runs the upload half of document ingest. It holds no domain logic ([ADR 0002](../decisions/0002-nest-as-thin-bff.md)).
+NestJS service on `:3001`. It is the only service the browser calls, and it also serves the order tools at `/mcp` ([ADR 0009](../decisions/009-mcp-in-the-api.md)). It validates input, forwards chat and approvals to the agent, and runs the upload half of document ingest.
 
-Code: `apps/api/src/`. `agent-client.service.ts` wraps calls to the agent; `chat/` (including `threads.controller.ts`), `approvals/`, `documents/`, and `evals/` are feature modules.
+Code: `apps/api/src/`. `threads/`, `chat/`, `approvals/`, `documents/`, and `evals/` are the BFF. `clients/` holds `AgentClientService` and `RagClientService`; the modules that call the agent or rag import `ClientsModule`. `customers/`, `orders/`, and `refunds/` are the domain, one module per table, sharing the global client in `prisma/`. `config/env.ts` validates required env at boot. `mcp/` is the tool surface.
 
 ## Endpoints
 
 | Method | Path | Forwards to | Notes |
 | --- | --- | --- | --- |
-| GET | `/health` | — | Does not check downstreams |
+| GET | `/health` | — | Does not check downstreams. Reports `mcp: /mcp` |
+| ALL | `/mcp` | support_data database | MCP Streamable HTTP. Requires `Authorization: Bearer $MCP_AUTH_TOKEN`. See [order tools](mcp-server.md) |
 | POST | `/chat` | agent `POST /chat` | 400 if `message` is blank |
 | POST | `/approvals/:threadId` | agent `POST /threads/:id/resume` | `amount` required for `edit` |
 | GET | `/approvals?state=pending\|decided` | agent `GET /approvals` | Approval queue and decision history |
 | GET | `/threads`, `/threads/:threadId` | agent `GET /threads`, `/threads/{id}` | Saved chats; detail includes messages and approvals |
 | POST | `/documents` | rag reserve, disk, Redis | Multipart `file` (≤ 20 MB) or JSON `{url}`, exactly one |
 | GET | `/documents`, `/documents/:id` | rag | Mapped to camelCase |
+| GET | `/customers/:customerId` | support_data database | Same body as `get_customer`. 404 if missing. No auth |
+| GET | `/orders/:orderId`, `/orders/:orderId/shipping` | support_data database | Same bodies as `get_order`, `get_shipping_status`. 404 if missing. No auth |
+| GET | `/orders/:orderId/refund-eligibility` | support_data database | Same body as `check_refund_eligibility`. 404 if missing. No auth |
 
 ## Forwarding and errors
 
@@ -35,9 +39,11 @@ Agent responses pass through unchanged, so new agent fields reach the browser wi
 
 `pnpm --filter api seed` uploads each file in `data/seed` through that same path, then polls rag until the document is `done` or `failed`. Redis and the rag worker must already be running. Running it again stores a new version of each file. The agent can answer from the documents once they are `done`.
 
+On a fresh database, run `pnpm --filter api exec prisma migrate deploy` and then `pnpm --filter api seed` to get the four demo orders. The API does not seed at boot. `pnpm --filter api db:reset` drops the support_data database, replays migrations, and reseeds.
+
 ## Config
 
-Reads `apps/api/.env`, then the root `.env`.
+Reads `apps/api/.env`, then the root `.env`. Boot fails if a required variable is missing or blank.
 
 | Variable | Default |
 | --- | --- |
@@ -45,6 +51,10 @@ Reads `apps/api/.env`, then the root `.env`.
 | `WEB_ORIGIN` | `http://localhost:3000` (CORS) |
 | `AGENT_URL`, `RAG_URL` | `http://localhost:8000`, `http://localhost:8001` |
 | `REDIS_URL` | `redis://localhost:6379` (host and port only) |
+| `ORDERS_DATABASE_URL` | required. `postgresql://support:support@localhost:5432/support_data` |
+| `APPROVAL_SECRET`, `MCP_AUTH_TOKEN` | required. Must match the agent. No code default |
+| `AGENT_AUTH_TOKEN` | required. Sent to the agent. No code default |
+| `RAG_AUTH_TOKEN` | required. Sent to rag. No code default |
 
 ## Known gaps
 
@@ -52,9 +62,9 @@ Reads `apps/api/.env`, then the root `.env`.
 - **API-TD-3** — No DTO validation pipe; `amount` is not range-checked.
 - **API-TD-4** — A failed file write leaves the document stuck in `queued`.
 - **API-TD-5** — No timeouts on calls to agent and rag.
-- **API-TD-6** — `AgentClientService` is provided three times.
+- **API-TD-6** — Resolved: `AgentClientService` and `RagClientService` are each provided once, by `ClientsModule`.
 - **API-TD-7** — Config read from `process.env` and `ConfigService` inconsistently.
 - **API-TD-8** — Redis URL credentials and TLS are ignored.
 - **API-TD-9** — Health check does not check dependencies.
 
-Decisions: [api](../decisions/service-decisions.md#api), [ADR 0002](../decisions/0002-nest-as-thin-bff.md).
+Decisions: [ADR 0009](../decisions/009-mcp-in-the-api.md).

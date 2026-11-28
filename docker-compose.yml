@@ -4,8 +4,11 @@
 # Postgres 17, so it uses its own volume. The old Postgres 16 volume
 # (postgres-data) is left in Docker and is not mounted.
 #
+# POSTGRES_DB creates agent_data. docker/init-support-data.sql creates
+# support_data. Both run only when the data volume is empty.
+#
 # Ports (host):
-#   web 3000 | api 3001 | agent 8000 | rag 8001 | mcp 8002
+#   web 3000 | api 3001 (BFF + /mcp) | agent 8000 | rag 8001
 #   postgres 5432 | redis 6379
 
 services:
@@ -14,13 +17,14 @@ services:
     environment:
       POSTGRES_USER: support
       POSTGRES_PASSWORD: support
-      POSTGRES_DB: support_desk
+      POSTGRES_DB: agent_data
     ports:
       - "5432:5432"
     volumes:
       - paradedb-data:/var/lib/postgresql/
+      - ./docker/init-support-data.sql:/docker-entrypoint-initdb.d/init-support-data.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U support -d support_desk"]
+      test: ["CMD-SHELL", "pg_isready -U support -d agent_data"]
       interval: 5s
       timeout: 5s
       retries: 10

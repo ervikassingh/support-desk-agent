@@ -11,7 +11,7 @@ sequenceDiagram
   participant A as api
   participant G as agent
   participant R as rag
-  participant M as mcp-server
+  participant M as api /mcp
   participant P as Postgres
   U->>W: type message
   W->>A: POST /chat {message, threadId?}
@@ -61,5 +61,5 @@ A customer can confirm their own email, but can never resume a refund from chat.
 
 - If the agent returns non-2xx or is unreachable, api returns 503 to the browser (including the agent's 404 and 400 on resume).
 - If rag is down, the policy turn gets empty context and the model says it has no policy.
-- If mcp-server is down, the tool returns `{"error": ...}` to the model, which tells the customer.
+- If `/mcp` is down, the tool returns `{"error": ...}` to the model, which tells the customer.
 - If OpenRouter fails, the router falls back to keywords; other nodes raise and the turn fails.

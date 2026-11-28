@@ -1,10 +1,6 @@
-import {
-  BadRequestException,
-  HttpException,
-  Injectable,
-  ServiceUnavailableException,
-} from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { AgentClientService } from '../clients/agent-client.service.js';
+import { RagClientService } from '../clients/rag-client.service.js';
 
 export const SUITES = ['rag', 'agent_tools', 'agent_safety'] as const;
 export type Suite = (typeof SUITES)[number];
@@ -19,7 +15,10 @@ export type StartRunBody = {
 
 @Injectable()
 export class EvalsService {
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly agent: AgentClientService,
+    private readonly rag: RagClientService,
+  ) {}
 
   parseSuite(value: string): Suite {
     if (!(SUITES as readonly string[]).includes(value)) {
@@ -52,32 +51,7 @@ export class EvalsService {
     });
   }
 
-  private base(suite: Suite): { url: string; name: string } {
-    if (suite === 'rag') {
-      return { url: this.config.get<string>('RAG_URL') ?? 'http://localhost:8001', name: 'RAG' };
-    }
-    return { url: this.config.get<string>('AGENT_URL') ?? 'http://localhost:8000', name: 'Agent' };
-  }
-
-  private async call(suite: Suite, path: string, init?: RequestInit): Promise<unknown> {
-    const { url, name } = this.base(suite);
-    let response: Response;
-    try {
-      response = await fetch(`${url}${path}`, init);
-    } catch {
-      throw new ServiceUnavailableException(`${name} service is unavailable at ${url}`);
-    }
-    if (!response.ok) {
-      const text = await response.text();
-      let detail: unknown = text;
-      try {
-        detail = (JSON.parse(text) as { detail?: unknown }).detail ?? text;
-      } catch {
-        // plain-text error body
-      }
-      const message = typeof detail === 'string' ? detail : JSON.stringify(detail);
-      throw new HttpException(message || `${name} request failed`, response.status);
-    }
-    return response.json();
+  private call(suite: Suite, path: string, init?: RequestInit): Promise<unknown> {
+    return suite === 'rag' ? this.rag.request(path, init) : this.agent.request(path, init);
   }
 }

@@ -11,7 +11,7 @@ The product needs a web UI, a browser-facing API, an LLM orchestrator, a retriev
 
 - One repo. pnpm workspaces and Turborepo run every app's `dev`, `build`, and `lint` script (`turbo.json`, `pnpm-workspace.yaml`).
 - `apps/agent` and `apps/rag` are Poetry projects. Each also has a `package.json` whose scripts call `poetry run ...`, so Turbo can drive them like the TypeScript apps.
-- Python is used only where LangChain, LangGraph, or LangSmith pay for themselves. web, api, and mcp-server are TypeScript.
+- Python is used only where LangChain, LangGraph, or LangSmith pay for themselves. web and api are TypeScript.
 - Shared TypeScript compiler settings live in `packages/typescript-config`.
 
 ## Alternatives considered

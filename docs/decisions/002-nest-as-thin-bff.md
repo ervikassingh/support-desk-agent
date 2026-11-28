@@ -1,6 +1,6 @@
 # 0002. NestJS is a thin BFF; it does not host MCP or implement RAG
 
-- Status: Accepted
+- Status: Superseded by [0009](009-mcp-in-the-api.md)
 - Services: api, agent, rag, mcp-server
 
 ## Context

@@ -1,6 +1,6 @@
 # 0003. Tools live in a standalone MCP server over Streamable HTTP
 
-- Status: Accepted
+- Status: Superseded by [0009](009-mcp-in-the-api.md)
 - Services: mcp-server, agent
 
 ## Context

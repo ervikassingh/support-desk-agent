@@ -78,12 +78,14 @@ Read from `apps/agent/.env` only (relative to the working directory).
 
 | Variable | Default |
 | --- | --- |
-| `RAG_URL`, `MCP_URL` | `http://localhost:8001`, `http://localhost:8002/mcp` |
-| `DATABASE_URL` | `postgresql://support:support@localhost:5432/support_desk` |
+| `RAG_URL`, `MCP_URL` | `http://localhost:8001`, `http://localhost:3001/mcp` |
+| `DATABASE_URL` | `postgresql://support:support@localhost:5432/agent_data` |
 | `OPENROUTER_API_KEY` | required |
 | `CHEAP_MODEL`, `MAIN_MODEL` | `openai/gpt-4o-mini`, `anthropic/claude-haiku-4.5` |
 | `CONTEXT_TOKEN_BUDGET`, `SUMMARIZE_THRESHOLD_RATIO`, `KEEP_RECENT_MESSAGES` | `128000`, `0.7`, `8` |
-| `APPROVAL_SECRET` | `dev-approval-secret`. Must match mcp-server |
+| `APPROVAL_SECRET`, `MCP_AUTH_TOKEN` | required. Must match api. No code default |
+| `AGENT_AUTH_TOKEN` | required. Checked on every route except `/health` |
+| `RAG_AUTH_TOKEN` | required. Sent to rag |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | `false` (`.env.example` sets `true`), —, `support-agent` |
 
 Model clients are cached per process: restart after changing a model.

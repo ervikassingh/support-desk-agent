@@ -6,8 +6,8 @@ class Settings(BaseSettings):
 
     port: int = 8000
     rag_url: str = "http://localhost:8001"
-    mcp_url: str = "http://localhost:8002/mcp"
-    database_url: str = "postgresql://support:support@localhost:5432/support_desk"
+    mcp_url: str = "http://localhost:3001/mcp"
+    database_url: str = "postgresql://support:support@localhost:5432/agent_data"
 
     openrouter_api_key: str | None = None
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
@@ -20,8 +20,14 @@ class Settings(BaseSettings):
     keep_recent_messages: int = 8
 
     email_provider: str = "stub"  # stub | resend (resend not wired yet)
-    # shortcut: shared with mcp-server; set APPROVAL_SECRET on both before exposing MCP
-    approval_secret: str = "dev-approval-secret"
+    # Required. api recomputes the same HMAC. No code default.
+    approval_secret: str
+    # Required. Sent as Authorization: Bearer on every MCP request.
+    mcp_auth_token: str
+    # Required on every request except /health.
+    agent_auth_token: str
+    # Required. Sent to RAG.
+    rag_auth_token: str
     langsmith_tracing: bool = False
     langsmith_api_key: str | None = None
     langsmith_project: str = "support-agent"

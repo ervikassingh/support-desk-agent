@@ -8,6 +8,7 @@ export class HealthController {
       status: 'ok',
       service: 'api',
       agentUrl: process.env.AGENT_URL ?? 'http://localhost:8000',
+      mcp: '/mcp',
     };
   }
 }

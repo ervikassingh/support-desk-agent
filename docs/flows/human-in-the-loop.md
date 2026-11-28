@@ -11,7 +11,7 @@ sequenceDiagram
   participant C as Customer (chat)
   participant G as agent graph
   participant S as PostgresStore
-  participant M as mcp-server
+  participant M as api /mcp
   actor O as Operator (Approvals page)
   C->>G: "refund ORD-1001"
   G->>S: load operator notes for this customer
@@ -39,13 +39,13 @@ sequenceDiagram
 
 ### Signed approval id
 
-The graph signs the exact order and amount right before the write, and mcp-server recomputes the signature:
+The graph signs the exact order and amount right before the write, and the API recomputes the signature:
 
 ```
 approval_id = "APR-" + hex(HMAC-SHA256(APPROVAL_SECRET, "<order_id>:<amount in cents>"))
 ```
 
-A missing id, an invented id, or a real id with a different amount all fail. Both processes must share `APPROVAL_SECRET`. mcp-server also re-runs the eligibility check and the `0 < amount ≤ max_amount` bound, so it does not depend on the agent being correct. See the guard chart on the [mcp-server](../services/mcp-server.md#issue_refund-guards) page.
+A missing id, an invented id, or a real id with a different amount all fail. Both processes must share `APPROVAL_SECRET`. The API also re-runs the eligibility check and the `0 < amount ≤ max_amount` bound, so it does not depend on the agent being correct. See the guard chart on the [order tools](../services/mcp-server.md#issue_refund-guards) page.
 
 ### Operator memory
 

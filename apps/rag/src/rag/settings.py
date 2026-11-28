@@ -18,7 +18,9 @@ class Settings(BaseSettings):
     )
 
     port: int = 8001
-    database_url: str = "postgresql://support:support@localhost:5432/support_desk"
+    # Required. Callers send it as Authorization: Bearer. /health stays open.
+    rag_auth_token: str
+    database_url: str = "postgresql://support:support@localhost:5432/agent_data"
     redis_url: str = "redis://localhost:6379"
     uploads_dir: Path = _REPO / "data" / "uploads"
 

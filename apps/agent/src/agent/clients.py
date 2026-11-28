@@ -17,7 +17,11 @@ async def rag_retrieve(query: str, top_k: int = 5) -> dict[str, Any]:
     url = f"{settings.rag_url.rstrip('/')}/retrieve"
     try:
         async with httpx.AsyncClient(timeout=60.0) as client:
-            res = await client.post(url, json={"query": query, "top_k": top_k})
+            res = await client.post(
+                url,
+                json={"query": query, "top_k": top_k},
+                headers={"Authorization": f"Bearer {settings.rag_auth_token}"},
+            )
             res.raise_for_status()
             return res.json()
     except Exception as exc:  # noqa: BLE001 - chat still answers without policy context

@@ -13,7 +13,7 @@ flowchart LR
   api -->|ingest jobs| redis[(Redis)]
   redis --> rag
   agent -->|/retrieve| rag
-  agent -->|MCP| mcp[mcp-server :8002<br/>order tools]
+  agent -->|MCP /mcp| api
   agent --> pg[(ParadeDB)]
   rag --> pg
   agent --> llm{{OpenRouter}}
@@ -23,12 +23,11 @@ flowchart LR
 | Service | Stack | Owns |
 | --- | --- | --- |
 | [web](docs/services/web.md) | Next.js 15 | Chat (with saved chats), Documents, Approvals (queue and decision history), and Evals pages |
-| [api](docs/services/api.md) | NestJS 11 | The only browser-facing API; forwards to agent and rag; produces ingest jobs |
+| [api](docs/services/api.md) | NestJS 12 | The only browser-facing API; forwards to agent and rag; hosts the [order tools](docs/services/mcp-server.md) at `/mcp` |
 | [agent](docs/services/agent.md) | Python, FastAPI, LangGraph | Conversation graph, routing, human-in-the-loop pauses, checkpoints |
 | [rag](docs/services/rag.md) | Python, FastAPI | Documents, parsing, chunking, embeddings, hybrid search, RAG evals |
-| [mcp-server](docs/services/mcp-server.md) | TypeScript, MCP SDK | Order, customer, and refund tools over Streamable HTTP |
 
-Postgres (ParadeDB, with pgvector and BM25) holds agent checkpoints and rag chunks in separate tables. Redis carries the ingest queue. Every model call goes through OpenRouter. LangSmith tracing is optional.
+Postgres (ParadeDB, with pgvector and BM25) holds agent checkpoints and rag chunks in `agent_data`, and orders in a separate `support_data` database on the same instance. Redis carries the ingest queue. Every model call goes through OpenRouter. LangSmith tracing is optional.
 
 ## Docs
 
@@ -67,13 +66,13 @@ Open <http://localhost:3000> and send, in one chat:
 3. `I'd like a refund for ORD-1001` — drafts a $49.99 refund and pauses.
 4. Click **Review on Approvals**, choose **Approve**, and submit. The refund is posted.
 
-Sample orders live in mcp-server memory; restart it to reset them.
+Sample orders live in the `support_data` database. `pnpm --filter api seed` inserts them into an empty database and does nothing if customers already exist. `pnpm --filter api db:reset` wipes the database, reapplies migrations, and reseeds, which restores them after a refund.
 
 ## Common tasks
 
-**Run one service.** `pnpm dev:web`, `dev:api`, `dev:mcp`, `dev:agent`, or `dev:rag`. `pnpm dev` runs only the three TypeScript services. Run Python commands from `apps/agent` or `apps/rag`.
+**Run one service.** `pnpm dev:web`, `dev:api`, `dev:agent`, or `dev:rag`. `pnpm dev` runs web and api. Run Python commands from `apps/agent` or `apps/rag`.
 
-**Health checks.** `curl localhost:<port>/health` on 3001, 8000, 8001, 8002.
+**Health checks.** `curl localhost:<port>/health` on 3001, 8000, 8001.
 
 **Add a policy document.** Upload a PDF, DOCX, HTML, Markdown, or text file (or a URL) on <http://localhost:3000/documents>. Re-uploading the same file name creates a new version.
 
@@ -81,7 +80,7 @@ Sample orders live in mcp-server memory; restart it to reset them.
 
 **Change models.** Set `CHEAP_MODEL` / `MAIN_MODEL` in `apps/agent/.env`, or `MAIN_MODEL` / `JUDGE_MODEL` / `EMBEDDING_MODEL` + `EMBEDDING_DIM` in `apps/rag/.env`, then restart. After an embedding change, run `poetry run rag-reindex` in `apps/rag`.
 
-**Approval secret.** The agent signs refund approvals and mcp-server verifies them. To change the default, set the same `APPROVAL_SECRET` in `apps/agent/.env` and in mcp-server's process environment (it does not read `.env`).
+**Approval secret.** The agent signs refund approvals and the API verifies them. Set the same `APPROVAL_SECRET` in `apps/agent/.env` and `apps/api/.env`. The agent also sends `MCP_AUTH_TOKEN` to `/mcp`. Both are required; there is no code default.
 
 **Evals.**
 
@@ -98,7 +97,7 @@ curl -XPOST localhost:8000/evals/run -H 'content-type: application/json' -d '{"n
 
 Cross-service shortcuts. Service-specific ones are listed at the end of each service page.
 
-- **X-TD-1 (high)** — No authentication anywhere. Anyone who can reach api can approve refunds or read other threads; internal services bind `0.0.0.0`. Local use only.
+- **X-TD-1 (high)** — The browser API has no authentication. Anyone who can reach it can approve refunds, read other threads, or read customer and order records. `/mcp` requires `MCP_AUTH_TOKEN`. Calls to the agent require `AGENT_AUTH_TOKEN`. Calls to rag require `RAG_AUTH_TOKEN`. Those services still bind `0.0.0.0`. Local use only.
 - **X-TD-3** — No CI; thin test coverage, especially for the graph and the TypeScript apps.
 - **X-TD-4** — No shared request/response types between TypeScript and Python services.
 - **X-TD-6** — `paradedb/paradedb:latest` is unpinned.

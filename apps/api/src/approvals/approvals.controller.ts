@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
-import { ApprovalsService } from './approvals.service';
+import { ApprovalsService } from './approvals.service.js';
 
 type ApprovalBody = {
   decision: 'approve' | 'edit' | 'reject';

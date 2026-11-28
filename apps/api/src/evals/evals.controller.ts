@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
-import { EvalsService, StartRunBody } from './evals.service';
+import { EvalsService, type StartRunBody } from './evals.service.js';
 
 @Controller('evals')
 export class EvalsController {

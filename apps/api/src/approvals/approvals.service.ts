@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { AgentClientService } from '../agent-client.service';
+import { AgentClientService } from '../clients/agent-client.service.js';
 
 @Injectable()
 export class ApprovalsService {

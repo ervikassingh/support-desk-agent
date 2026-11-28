@@ -1,5 +1,5 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { AgentClientService } from '../agent-client.service';
+import { AgentClientService } from '../clients/agent-client.service.js';
 
 @Controller('threads')
 export class ThreadsController {
