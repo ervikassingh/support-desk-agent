@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import os
 import time
+import uuid
 from collections.abc import Awaitable, Callable
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -161,21 +163,27 @@ def _langsmith(cases: list[dict], rows: list[dict]) -> dict[str, Any]:
                     metadata={"id": case["id"]},
                 )
         for case, row in zip(cases, rows, strict=False):
-            run = client.create_run(
+            # create_run returns None, so we pick the id ourselves. A run without
+            # end_time stays "pending" in LangSmith, so always send both timestamps.
+            run_id = uuid.uuid4()
+            ended = datetime.now(timezone.utc)
+            started = ended - timedelta(milliseconds=float(row.get("e2e_ms") or 0))
+            client.create_run(
+                id=run_id,
                 name=row["id"],
                 run_type="chain",
                 inputs={"question": case["question"]},
                 outputs={"answer": row.get("answer"), "retrieved": row.get("retrieved")},
                 project_name=settings.langsmith_project,
+                start_time=started,
+                end_time=ended,
             )
-            run_id = getattr(run, "id", None)
-            if run_id is None:
-                continue
             scores = dict(row["ranking"])
             scores.update(row.get("quality") or {})
             for key, value in scores.items():
                 if isinstance(value, (int, float)):
                     client.create_feedback(run_id, key=key, score=float(value))
+        client.flush()
         return {"uploaded": True, "dataset": name, "project": settings.langsmith_project}
     except Exception as exc:  # noqa: BLE001
         return {"uploaded": False, "reason": str(exc)}

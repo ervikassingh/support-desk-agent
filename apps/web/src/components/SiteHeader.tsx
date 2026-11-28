@@ -92,8 +92,8 @@ function BrandMark() {
 
 const links = [
   { href: '/', label: 'Chat', icon: ChatIcon },
-  { href: '/documents', label: 'Documents', icon: DocumentsIcon },
   { href: '/approvals', label: 'Approvals', icon: ApprovalsIcon },
+  { href: '/documents', label: 'Documents', icon: DocumentsIcon },
   { href: '/evals', label: 'Evals', icon: EvalsIcon },
 ] as const;
 
