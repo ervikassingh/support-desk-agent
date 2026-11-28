@@ -15,7 +15,7 @@ The browser needs one origin to call, with CORS, upload handling, and eventually
 - `/documents` accepts uploads, asks rag to reserve a row and path, writes the bytes, and enqueues the ingest job.
 - It holds no domain logic: no prompts, no retrieval, no tool calls, no order data.
 
-MCP lives in its own service ([0003](0003-mcp-as-shared-http-service.md)). Retrieval lives in rag.
+MCP lives in its own service ([0003](003-mcp-as-shared-http-service.md)). Retrieval lives in rag.
 
 ## Alternatives considered
 

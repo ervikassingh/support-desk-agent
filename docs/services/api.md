@@ -16,6 +16,8 @@ Code: `apps/api/src/`. `threads/`, `chat/`, `approvals/`, `documents/`, and `eva
 | GET | `/threads`, `/threads/:threadId` | agent `GET /threads`, `/threads/{id}` | Saved chats; detail includes messages and approvals |
 | POST | `/documents` | rag reserve, disk, Redis | Multipart `file` (≤ 20 MB) or JSON `{url}`, exactly one |
 | GET | `/documents`, `/documents/:id` | rag | Mapped to camelCase |
+| GET | `/evals/:suite/runs`, `/evals/:suite/runs/:id` | rag or agent `GET /evals/jobs` | `suite` is `rag`, `agent_tools`, or `agent_safety`. `rag` goes to rag, the others to the agent |
+| POST | `/evals/:suite/runs` | rag or agent `POST /evals/jobs` | Starts a run. Returns 202 |
 | GET | `/customers/:customerId` | support_data database | Same body as `get_customer`. 404 if missing. No auth |
 | GET | `/orders/:orderId`, `/orders/:orderId/shipping` | support_data database | Same bodies as `get_order`, `get_shipping_status`. 404 if missing. No auth |
 | GET | `/orders/:orderId/refund-eligibility` | support_data database | Same body as `check_refund_eligibility`. 404 if missing. No auth |
@@ -33,13 +35,15 @@ flowchart LR
   ok -->|5xx or unreachable| e503[503]
 ```
 
-Agent responses pass through unchanged, so new agent fields reach the browser without api changes. For uploads, api asks rag to reserve a row and path, writes the bytes there itself, then enqueues the ingest job ([Document ingest](../flows/document-ingest.md)).
+That chart is for `POST /chat` and `POST /approvals/:threadId`. The read routes (`/threads`, `GET /approvals`, `/documents`, `/evals`) pass any downstream error status through, and return 503 only when the service is unreachable.
+
+Agent responses pass through unchanged, so new agent fields reach the browser without api changes. All calls to the agent and rag go through `AgentClientService` and `RagClientService`, which add the bearer token from config. For uploads, api asks rag to reserve a row and path, writes the bytes there itself, then enqueues the ingest job ([Document ingest](../flows/document-ingest.md)).
 
 ## Seed
 
-`pnpm --filter api seed` uploads each file in `data/seed` through that same path, then polls rag until the document is `done` or `failed`. Redis and the rag worker must already be running. Running it again stores a new version of each file. The agent can answer from the documents once they are `done`.
+`pnpm --filter api seed` runs `prisma/scripts/seed.js`, which inserts the four demo orders into `support_data`. It does nothing if customers already exist. On a fresh database, run `pnpm --filter api exec prisma migrate deploy` first. The API does not seed at boot. `pnpm --filter api db:reset` drops the support_data database, replays migrations, and reseeds.
 
-On a fresh database, run `pnpm --filter api exec prisma migrate deploy` and then `pnpm --filter api seed` to get the four demo orders. The API does not seed at boot. `pnpm --filter api db:reset` drops the support_data database, replays migrations, and reseeds.
+Policy documents are seeded by rag, not the api: `poetry run rag-seed --ingest` in `apps/rag`.
 
 ## Config
 
@@ -63,7 +67,7 @@ Reads `apps/api/.env`, then the root `.env`. Boot fails if a required variable i
 - **API-TD-4** — A failed file write leaves the document stuck in `queued`.
 - **API-TD-5** — No timeouts on calls to agent and rag.
 - **API-TD-6** — Resolved: `AgentClientService` and `RagClientService` are each provided once, by `ClientsModule`.
-- **API-TD-7** — Config read from `process.env` and `ConfigService` inconsistently.
+- **API-TD-7** — Mostly resolved: required values and the agent and rag clients read `ConfigService`. `PORT` and `WEB_ORIGIN` (`main.ts`), `AGENT_URL` in `/health`, and `REDIS_URL` in documents still read `process.env`.
 - **API-TD-8** — Redis URL credentials and TLS are ignored.
 - **API-TD-9** — Health check does not check dependencies.
 

@@ -97,4 +97,4 @@ Reports hit@5, recall@5, precision@5, MRR@10, MAP@10, and nDCG@10. With `answer`
 - **RAG-TD-10** — Status endpoint accepts any string; retrying documents look `queued`.
 - **RAG-TD-11** — Approximate character offsets; `/answer/stream` keeps running after the client disconnects.
 
-Decisions: [rag](../decisions/service-decisions.md#rag), [ADR 0005](../decisions/0005-paradedb-single-postgres.md), [ADR 0006](../decisions/0006-bullmq-ingest-queue.md).
+Decisions: [rag](../decisions/service-decisions.md#rag), [ADR 0005](../decisions/005-paradedb-single-postgres.md), [ADR 0006](../decisions/006-bullmq-ingest-queue.md).

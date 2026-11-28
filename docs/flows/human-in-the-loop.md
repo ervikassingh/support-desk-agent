@@ -1,8 +1,8 @@
 # Human in the loop
 
-Anything that spends money or contacts a customer pauses for a human. Refunds wait for an operator; emails wait for the customer's own confirmation. The model never calls a write tool: the graph does, only after the pause resumes ([ADR 0007](../decisions/0007-write-tools-gated-by-interrupt.md)).
+Anything that spends money or contacts a customer pauses for a human. Refunds wait for an operator; emails wait for the customer's own confirmation. The model never calls a write tool: the graph does, only after the pause resumes ([ADR 0007](../decisions/007-write-tools-gated-by-interrupt.md)).
 
-The pause is a LangGraph `interrupt()` saved in the Postgres checkpoint, so it can last days and survive a restart ([ADR 0008](../decisions/0008-postgres-checkpointer-and-store.md)).
+The pause is a LangGraph `interrupt()` saved in the Postgres checkpoint, so it can last days and survive a restart ([ADR 0008](../decisions/008-postgres-checkpointer-and-store.md)).
 
 ## Refund approval
 

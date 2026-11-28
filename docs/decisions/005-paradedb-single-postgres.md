@@ -9,7 +9,7 @@ Retrieval needs both keyword and vector search. The agent needs durable checkpoi
 
 ## Decision
 
-Use `paradedb/paradedb` (Postgres 17 with `pgvector` and `pg_search`) as the single Postgres instance. `agent_data` holds retrieval and checkpoints. [0009](009-mcp-in-the-api.md) adds a second database, `support_data`, on this instance:
+Use `paradedb/paradedb` (Postgres 17 with `pgvector` and `pg_search`) as the single Postgres instance. `agent_data` holds retrieval and checkpoints. [0009](009-mcp-in-the-api.md) adds a second database, `support_data`, on this instance. `docker compose` creates both on a fresh volume (`POSTGRES_DB` and `docker/init-support-data.sql`):
 
 - rag creates `documents` and one `chunks_<model>_<dim>` table per embedding config, with an HNSW cosine index and a BM25 index on `embed_text`.
 - agent lets LangGraph create its checkpoint and store tables via `setup()`.

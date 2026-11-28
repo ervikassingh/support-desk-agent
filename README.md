@@ -45,7 +45,9 @@ Requires Node 20+, pnpm, Python 3.11, Poetry, Docker, and an [OpenRouter](https:
 
 ```bash
 pnpm setup                                   # TS + Python deps, copies every .env.example
-docker compose up -d postgres redis
+docker compose up -d postgres redis          # creates agent_data and support_data on a fresh volume
+pnpm --filter api exec prisma migrate deploy # order tables in support_data
+pnpm --filter api seed                       # four demo orders
 ```
 
 Set `OPENROUTER_API_KEY` in **both** `apps/agent/.env` and `apps/rag/.env`. The agent reads only its own `.env`; rag reads the root `.env` then its own.
@@ -91,7 +93,7 @@ cd apps/agent && poetry run python evals/run_evals.py
 curl -XPOST localhost:8000/evals/run -H 'content-type: application/json' -d '{"n":5,"k":5}'
 ```
 
-**Tests.** `poetry run pytest` in `apps/agent` and `apps/rag`; `pnpm lint` for TypeScript.
+**Tests.** `poetry run pytest` in `apps/agent` and `apps/rag`; `pnpm --filter api test` for the refund rules; `pnpm lint` for TypeScript.
 
 ## Known gaps
 

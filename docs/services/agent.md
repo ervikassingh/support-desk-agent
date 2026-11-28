@@ -63,7 +63,7 @@ flowchart TD
 
 - **Routing.** `CHEAP_MODEL` classifies the latest message into `chitchat`, `out_of_scope`, `policy`, `order`, `refund`, or `email`, and extracts `ORD-####` / `CUS-#` ids. On a model error it falls back to keyword matching, defaulting to `policy`.
 - **Two model tiers.** `CHEAP_MODEL` routes, chats, and summarizes. `MAIN_MODEL` answers policy and order questions and is the only model with tools.
-- **Read tools only.** The main model is bound to the four MCP read tools. `issue_refund` and `send_email` are called by graph nodes after an interrupt, never by the model ([ADR 0007](../decisions/0007-write-tools-gated-by-interrupt.md)). See [Human in the loop](../flows/human-in-the-loop.md).
+- **Read tools only.** The main model is bound to the four MCP read tools. `issue_refund` and `send_email` are called by graph nodes after an interrupt, never by the model ([ADR 0007](../decisions/007-write-tools-gated-by-interrupt.md)). See [Human in the loop](../flows/human-in-the-loop.md).
 - **Step limit.** At 8 main-model calls per turn, `stop_tool_loop` closes open tool calls and hands off to a person.
 - **Summarization.** Near 70% of `CONTEXT_TOKEN_BUDGET`, older messages are replaced with a cheap-model summary. Never while an interrupt is open.
 - **Operator memory.** Every refund decision is appended under `("refunds", "operator") / customer_id` (last 50 kept) and loaded into the next draft for that customer.
@@ -109,4 +109,4 @@ Model clients are cached per process: restart after changing a model.
 - **AGENT-TD-13** — Evals write to the production checkpoint tables and can call the live `issue_refund`.
 - **AGENT-TD-14** — Tools re-bound every step, new MCP session per call, `/health` reports MCP connected without checking.
 
-Decisions: [agent](../decisions/service-decisions.md#agent), [ADR 0007](../decisions/0007-write-tools-gated-by-interrupt.md), [ADR 0008](../decisions/0008-postgres-checkpointer-and-store.md).
+Decisions: [agent](../decisions/service-decisions.md#agent), [ADR 0007](../decisions/007-write-tools-gated-by-interrupt.md), [ADR 0008](../decisions/008-postgres-checkpointer-and-store.md).
