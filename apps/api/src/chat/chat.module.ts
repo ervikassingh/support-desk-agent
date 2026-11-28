@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
-import { AgentClientService } from '../agent-client.service';
-import { ChatController } from './chat.controller';
-import { ChatService } from './chat.service';
+import { ClientsModule } from '../clients/clients.module.js';
+import { ChatController } from './chat.controller.js';
+import { ChatService } from './chat.service.js';
 
 @Module({
+  imports: [ClientsModule],
   controllers: [ChatController],
-  providers: [ChatService, AgentClientService],
+  providers: [ChatService],
 })
 export class ChatModule {}

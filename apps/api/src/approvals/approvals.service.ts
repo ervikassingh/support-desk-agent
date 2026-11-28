@@ -1,9 +1,18 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { AgentClientService } from '../agent-client.service';
+import { AgentClientService } from '../clients/agent-client.service.js';
 
 @Injectable()
 export class ApprovalsService {
   constructor(private readonly agent: AgentClientService) {}
+
+  list(state = 'pending', limit?: string) {
+    if (state !== 'pending' && state !== 'decided') {
+      throw new BadRequestException('state must be pending | decided');
+    }
+    const query = new URLSearchParams({ state });
+    if (limit) query.set('limit', limit);
+    return this.agent.getJson(`/approvals?${query.toString()}`);
+  }
 
   async decide(
     threadId: string,

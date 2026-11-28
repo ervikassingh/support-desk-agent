@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Observable } from 'rxjs';
-import { DocumentsService } from './documents.service';
+import { DocumentsService } from './documents.service.js';
 
 function OptionalFileInterceptor() {
   const Mixin = FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024 } });

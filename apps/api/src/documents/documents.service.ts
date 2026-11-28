@@ -1,7 +1,8 @@
-import { HttpException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { mkdir, writeFile } from 'fs/promises';
 import { dirname } from 'path';
+import { RagClientService } from '../clients/rag-client.service.js';
 
 type Reserved = {
   id: string;
@@ -32,10 +33,6 @@ export type DocumentView = {
   chunkCount: number;
 };
 
-function ragBase(): string {
-  return process.env.RAG_URL ?? 'http://localhost:8001';
-}
-
 function toView(row: Reserved): DocumentView {
   return {
     id: row.id,
@@ -56,6 +53,8 @@ function toView(row: Reserved): DocumentView {
 export class DocumentsService {
   private queue: Queue | null = null;
 
+  constructor(private readonly rag: RagClientService) {}
+
   private ingestQueue(): Queue {
     if (!this.queue) {
       const url = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
@@ -74,6 +73,12 @@ export class DocumentsService {
       });
     }
     return this.queue;
+  }
+
+  async close(): Promise<void> {
+    if (!this.queue) return;
+    await this.queue.close();
+    this.queue = null;
   }
 
   async uploadFile(file: Express.Multer.File): Promise<DocumentView> {
@@ -99,12 +104,12 @@ export class DocumentsService {
   }
 
   async list(): Promise<DocumentView[]> {
-    const rows = (await this.rag('/documents')) as Reserved[];
+    const rows = await this.rag.request<Reserved[]>('/documents');
     return rows.map(toView);
   }
 
   async get(id: string): Promise<DocumentView> {
-    return toView((await this.rag(`/documents/${id}`)) as Reserved);
+    return toView(await this.rag.request<Reserved>(`/documents/${id}`));
   }
 
   private async reserve(body: {
@@ -112,11 +117,11 @@ export class DocumentsService {
     filename: string;
     sourceUri: string | null;
   }): Promise<Reserved> {
-    return (await this.rag('/documents/reserve', {
+    return this.rag.request<Reserved>('/documents/reserve', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
-    })) as Reserved;
+    });
   }
 
   private async enqueue(documentId: string): Promise<void> {
@@ -128,26 +133,14 @@ export class DocumentsService {
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'queue failed';
-      await this.rag(`/documents/${documentId}/status`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ status: 'failed', error: message }),
-      }).catch(() => undefined);
+      await this.rag
+        .request(`/documents/${documentId}/status`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ status: 'failed', error: message }),
+        })
+        .catch(() => undefined);
       throw new ServiceUnavailableException(`Could not queue ingest: ${message}`);
     }
-  }
-
-  private async rag(path: string, init?: RequestInit): Promise<unknown> {
-    let response: Response;
-    try {
-      response = await fetch(`${ragBase()}${path}`, init);
-    } catch {
-      throw new ServiceUnavailableException('RAG service is unavailable');
-    }
-    if (!response.ok) {
-      const detail = await response.text();
-      throw new HttpException(detail || 'RAG request failed', response.status);
-    }
-    return response.json();
   }
 }

@@ -18,9 +18,11 @@ class Settings(BaseSettings):
     )
 
     port: int = 8001
-    database_url: str = "postgresql://support:support@localhost:5432/support_desk"
+    # Required. Callers send it as Authorization: Bearer. /health stays open.
+    rag_auth_token: str
+    database_url: str = "postgresql://support:support@localhost:5432/agent_data"
     redis_url: str = "redis://localhost:6379"
-    uploads_dir: Path = _REPO / "docs" / "uploads"
+    uploads_dir: Path = _REPO / "data" / "uploads"
 
     openrouter_api_key: str | None = None
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
@@ -39,7 +41,7 @@ class Settings(BaseSettings):
     embedding_usd_per_million: float | None = None
 
     langsmith_api_key: str | None = None
-    langsmith_project: str = "support-desk-rag"
+    langsmith_project: str = "support-rag"
     worker_enabled: bool = True
 
     @property
