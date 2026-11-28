@@ -1,10 +1,11 @@
 # web
 
-Next.js 15 UI on `:3000`. Four pages, all client components that call api directly from the browser. Next is effectively a static host: no route handlers, server actions, or server-side fetching.
+Next.js 15 UI on `:3000`. Five pages, all client components that call api directly from the browser. Next is effectively a static host: no route handlers, server actions, or server-side fetching.
 
 | Route | File | Does |
 | --- | --- | --- |
 | `/` | `src/components/ChatWorkspace.tsx` | Customer chat with a saved-chats sidebar. Reads and writes `?thread=`. Polls the open thread every 4 s while it waits for approval, so the operator's result appears |
+| `/orders` | `src/components/OrdersPanel.tsx` | Create a test order in `support_data` from a scenario (eligible, in transit, past the return window, already refunded), edit the fields that change the answer, and delete an order plus its refund |
 | `/documents` | `src/components/DocumentsPanel.tsx` | Upload a file or URL; list documents, polling every 2 s while any is in progress |
 | `/approvals` | `src/components/ApprovalsWorkspace.tsx` | Approval queue with Pending and Decided lists. Shows the refund draft, earlier operator decisions for the customer, and the transcript. Pending: approve, edit, or reject. Decided: read-only record. Reads `?threadId=` or `?approval=`; polls pending every 5 s |
 | `/evals` | `src/components/evals/EvalsDashboard.tsx` | Run eval suites and browse run history |

@@ -908,6 +908,57 @@ button.btn svg {
   font-size: 0.8125rem;
 }
 
+.order-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+  padding: 1rem;
+}
+
+.order-form .span-2 {
+  grid-column: 1 / -1;
+}
+
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.order-row {
+  align-items: center;
+}
+
+.order-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: none;
+}
+
+@media (max-width: 800px) {
+  .order-form,
+  .scenario-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .order-form,
+  .scenario-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .order-row {
+    flex-direction: column;
+  }
+
+  .order-row-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 /* ——— Evals ——— */
 
 .evals {

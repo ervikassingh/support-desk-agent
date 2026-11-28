@@ -5,6 +5,11 @@ import { CustomersService } from './customers.service.js';
 export class CustomersController {
   constructor(private readonly customers: CustomersService) {}
 
+  @Get()
+  list() {
+    return this.customers.list();
+  }
+
   @Get(':customerId')
   async get(@Param('customerId') customerId: string) {
     const customer = await this.customers.getCustomer(customerId);

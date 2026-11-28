@@ -5,6 +5,11 @@
     "noEmit": false,
     "tsBuildInfoFile": "./dist/tsconfig.test.tsbuildinfo"
   },
-  "include": ["src/refunds/rules.ts", "src/refunds/rules.test.ts"],
+  "include": [
+    "src/refunds/rules.ts",
+    "src/refunds/rules.test.ts",
+    "src/orders/fixtures.ts",
+    "src/orders/fixtures.test.ts"
+  ],
   "exclude": []
 }
