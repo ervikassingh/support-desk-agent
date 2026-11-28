@@ -18,7 +18,10 @@ Code: `apps/api/src/`. `threads/`, `chat/`, `approvals/`, `documents/`, and `eva
 | GET | `/documents`, `/documents/:id` | rag | Mapped to camelCase |
 | GET | `/evals/:suite/runs`, `/evals/:suite/runs/:id` | rag or agent `GET /evals/jobs` | `suite` is `rag`, `agent_tools`, or `agent_safety`. `rag` goes to rag, the others to the agent |
 | POST | `/evals/:suite/runs` | rag or agent `POST /evals/jobs` | Starts a run. Returns 202 |
-| GET | `/customers/:customerId` | support_data database | Same body as `get_customer`. 404 if missing. No auth |
+| GET | `/customers`, `/customers/:customerId` | support_data database | List is id, name, and email. Detail matches `get_customer`. 404 if missing. No auth |
+| GET | `/orders` | support_data database | Every order, with customer name and refund flag. No auth |
+| POST | `/orders` | support_data database | Test order. `refunded: true` also posts a refund for the total. 400 on bad input, 409 if the id exists, 404 if the customer does not |
+| DELETE | `/orders/:orderId` | support_data database | Deletes the order and its refund. 404 if missing. No auth |
 | GET | `/orders/:orderId`, `/orders/:orderId/shipping` | support_data database | Same bodies as `get_order`, `get_shipping_status`. 404 if missing. No auth |
 | GET | `/orders/:orderId/refund-eligibility` | support_data database | Same body as `check_refund_eligibility`. 404 if missing. No auth |
 

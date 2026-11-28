@@ -19,16 +19,37 @@ Return JSON only: {"intent": "<label>", "order_id": "<or null>", "customer_id": 
 
 Labels:
 - chitchat: greetings, thanks, small talk, no support task
-- policy: return/shipping/account policy questions
-- order: order status, tracking, what's in my order
-- refund: wants money back / refund / cancel and refund
+- policy: return/shipping/account policy questions, with no specific order or customer to look up
+- order: order status, tracking, what's in my order, a customer lookup (CUS- ids), or a refund eligibility check that does not ask to issue a refund
+- refund: wants money back issued / cancel and refund. "Is it eligible?" is order, not refund
 - email: wants an email sent (confirmation, receipt, written summary)
 - out_of_scope: unrelated to this store's support
 
 Extract ORD-#### order ids and CUS-# or CUS-GUEST customer ids when present."""
 
 
+def _read_lookup(text: str) -> Intent | None:
+    """Eligibility checks and customer lookups are main-agent reads, not the refund flow."""
+    lower = text.lower()
+    wants_refund = any(
+        phrase in lower
+        for phrase in ("want a refund", "money back", "return my money", "issue a refund", "refund me")
+    )
+    wants_email = any(
+        phrase in lower
+        for phrase in ("send me an email", "email me", "email confirmation", "send email")
+    )
+    if not wants_refund and ("eligib" in lower or "check eligibility" in lower):
+        return "order"
+    if not wants_refund and not wants_email and ("customer" in lower or re.search(r"\bcus-", lower)):
+        return "order"
+    return None
+
+
 def _heuristic(text: str) -> Intent:
+    forced = _read_lookup(text)
+    if forced:
+        return forced
     lower = text.lower()
     if any(w in lower for w in ("refund", "money back", "return my money")):
         return "refund"
@@ -77,6 +98,11 @@ async def classify_intent(messages: list[Any]) -> dict[str, Any]:
         last_user = getattr(last, "content", "") or str(last)
 
     order_id, customer_id = _extract_ids(last_user)
+    # These reads must reach the main agent. The cheap model files them as refund
+    # or out_of_scope, and the refund flow calls MCP without a model tool call.
+    forced = _read_lookup(last_user)
+    if forced:
+        return {"intent": forced, "order_id": order_id, "customer_id": customer_id}
     try:
         model = get_cheap_model()
         resp = await model.ainvoke(

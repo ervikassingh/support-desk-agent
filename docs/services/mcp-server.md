@@ -79,7 +79,7 @@ Requests must carry a `Host` header of `localhost` or `127.0.0.1`.
 ## Known gaps
 
 - **MCP-TD-1** — Resolved by 0009: `APPROVAL_SECRET` has no source fallback. The dev value still lives in `.env.example`.
-- **MCP-TD-2** — Resolved by 0009 for durability. Still only the four seeded orders.
+- **MCP-TD-2** — Resolved by 0009 for durability. The Orders page can insert more; `pnpm --filter api seed` still only fills an empty database.
 - **MCP-TD-3** — Resolved by 0009: the window is `delivered_at + return_window_days`.
 - **MCP-TD-4** — Errors are not flagged `isError` at the protocol level.
 - **MCP-TD-5** — A repeated call with the same `approval_id` returns the existing refund. A second, different refund for that order is refused. Partial refunds are still impossible.

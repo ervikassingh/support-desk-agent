@@ -8,7 +8,7 @@
     "build": "prisma generate && nest build",
     "start": "node dist/main.js",
     "lint": "tsc --noEmit -p tsconfig.json",
-    "test": "tsc -p tsconfig.test.json && node --test dist/refunds/rules.test.js",
+    "test": "tsc -p tsconfig.test.json && node --test dist/refunds/rules.test.js dist/orders/fixtures.test.js",
     "seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force"
   },

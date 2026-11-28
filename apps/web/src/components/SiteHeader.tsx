@@ -37,6 +37,25 @@ function DocumentsIcon() {
   );
 }
 
+function OrdersIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M6.5 7.5h11l-.8 11.2a1 1 0 0 1-1 .8H8.3a1 1 0 0 1-1-.8L6.5 7.5Z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9 7.4V6.2A3 3 0 0 1 12 3.2v0a3 3 0 0 1 3 3v1.2"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function ApprovalsIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -92,8 +111,9 @@ function BrandMark() {
 
 const links = [
   { href: '/', label: 'Chat', icon: ChatIcon },
-  { href: '/documents', label: 'Documents', icon: DocumentsIcon },
+  { href: '/orders', label: 'Orders', icon: OrdersIcon },
   { href: '/approvals', label: 'Approvals', icon: ApprovalsIcon },
+  { href: '/documents', label: 'Documents', icon: DocumentsIcon },
   { href: '/evals', label: 'Evals', icon: EvalsIcon },
 ] as const;
 

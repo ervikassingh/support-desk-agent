@@ -7,7 +7,7 @@ from langchain_core.messages import AIMessage
 
 from agent.graph.nodes.main_agent import after_main, stop_tool_loop
 from agent.graph.nodes.refund import after_draft, draft_refund
-from agent.routing.intent import normalize_customer_id, normalize_order_id
+from agent.routing.intent import _read_lookup, normalize_customer_id, normalize_order_id
 from agent.settings import settings
 from agent.tools.approval import approval_id
 
@@ -20,6 +20,12 @@ def test_approval_id_signs_order_and_cents():
     ).hexdigest()
     assert approval_id("ORD-1001", 49.99) == f"APR-{mac}"
     assert approval_id("ORD-1001", 10) != approval_id("ORD-1002", 10)
+
+
+def test_read_lookups_stay_off_the_refund_flow():
+    assert _read_lookup("Is order ORD-1001 eligible for a refund? Check eligibility only.") == "order"
+    assert _read_lookup("Look up customer CUS-1.") == "order"
+    assert _read_lookup("I want a refund for ORD-1001") is None
 
 
 def test_customer_ids_match_mcp():

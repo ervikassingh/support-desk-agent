@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { fixtureDraft, type FixtureInput } from './fixtures.js';
 
 export type OrderWithRefund = Prisma.OrderGetPayload<{ include: { refund: true } }>;
 
@@ -33,6 +35,66 @@ export class OrdersService {
   async getOrder(orderId: string) {
     const order = await this.findWithRefund(orderId);
     return order ? orderJson(order) : null;
+  }
+
+  async list() {
+    const orders = await this.prisma.order.findMany({
+      include: { refund: true, customer: true },
+      orderBy: { id: 'asc' },
+    });
+    return orders.map((order) => ({
+      ...orderJson(order),
+      customer_name: order.customer.name,
+    }));
+  }
+
+  async create(input: FixtureInput) {
+    const draft = fixtureDraft(input, new Date());
+    try {
+      const created = await this.prisma.$transaction(async (tx) => {
+        const customer = await tx.customer.findUnique({ where: { id: input.customerId } });
+        if (!customer) return null;
+        const order = await tx.order.create({
+          data: {
+            ...draft.order,
+            items: draft.order.items as Prisma.InputJsonValue,
+          },
+        });
+        if (draft.refund) {
+          await tx.refund.create({
+            data: {
+              id: `REF-${randomUUID().slice(0, 8)}`,
+              orderId: order.id,
+              amount: draft.refund.amount,
+              approvalId: draft.refund.approvalId,
+              reason: draft.refund.reason,
+              status: draft.refund.status,
+            },
+          });
+        }
+        return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: { refund: true } });
+      });
+      if (!created) return { error: 'missing_customer' as const };
+      return { order: orderJson(created) };
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return { error: 'duplicate' as const };
+      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        return { error: 'missing_customer' as const };
+      }
+      throw error;
+    }
+  }
+
+  async remove(orderId: string): Promise<boolean> {
+    const existing = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!existing) return false;
+    await this.prisma.$transaction([
+      this.prisma.refund.deleteMany({ where: { orderId } }),
+      this.prisma.order.delete({ where: { id: orderId } }),
+    ]);
+    return true;
   }
 
   async getShipping(orderId: string) {
