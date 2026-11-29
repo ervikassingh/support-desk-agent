@@ -36,7 +36,7 @@ async def reindex() -> dict[str, Any]:
         result = await conn.execute(
             sql.SQL(
                 """
-                SELECT document_id::text AS document_id, version, content_hash, source_type,
+                SELECT document_id::text AS document_id, uploaded_at, content_hash, source_type,
                        source_uri, title, header_path, page_start, page_end, chunk_index,
                        char_start, char_end, content, embed_text
                 FROM {}
@@ -61,7 +61,7 @@ async def reindex() -> dict[str, Any]:
                     sql.SQL(
                         """
                         INSERT INTO {} (
-                            id, document_id, version, content_hash, source_type, source_uri,
+                            id, document_id, uploaded_at, content_hash, source_type, source_uri,
                             title, header_path, page_start, page_end, chunk_index,
                             char_start, char_end, embedding_model, content, embed_text, embedding
                         )
@@ -75,7 +75,7 @@ async def reindex() -> dict[str, Any]:
                     (
                         uuid.uuid4(),
                         row["document_id"],
-                        row["version"],
+                        row["uploaded_at"],
                         row["content_hash"],
                         row["source_type"],
                         row["source_uri"],

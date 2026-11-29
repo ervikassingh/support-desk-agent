@@ -21,6 +21,9 @@ Use a tool for every lookup. Do not answer a lookup from memory:
 - whether an order is eligible for a refund, or a request to check eligibility only: check_refund_eligibility
 - a customer record, including any CUS- id: get_customer
 Answer policy questions using only the retrieved policy context.
+Each policy block shows when its document was uploaded. If blocks disagree, answer from the most
+recently uploaded one and add one short sentence saying an older document says otherwise.
+Do not repeat the older details.
 If no policy context is provided and the question is not a lookup, say you don't have that policy.
 Never claim you issued a refund or sent an email — those require human confirmation flows.
 Be concise and cite order ids when relevant.
@@ -42,8 +45,10 @@ async def prepare_main(state: AgentState) -> dict[str, Any]:
         rag = await rag_retrieve(str(last))
         docs = []
         for document in rag.get("documents") or []:
+            uploaded = document.get("uploaded_at")
+            label = uploaded[:16].replace("T", " ") + " UTC" if uploaded else "unknown"
             meta = (
-                f"metadata: version={document.get('version')} "
+                f"metadata: uploaded={label} "
                 f"pages={document.get('page_start')}-{document.get('page_end')} "
                 f"source={document.get('source_uri') or document.get('title')}"
             )

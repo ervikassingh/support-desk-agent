@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 from rag.evals.metrics import contains_phrase
 from rag.evals.runner import declines, fact_check, load_golden, stale_in_top
@@ -48,6 +49,12 @@ def test_changed_sections_carry_markers_that_tell_versions_apart():
                     assert not contains_phrase(current_text, old.marker), (policy.filename, version.label, path)
 
 
+def test_seed_labels_are_upload_dates_that_increase_to_the_current_file():
+    for policy in POLICIES:
+        dates = [date.fromisoformat(version.label) for version in policy.versions()]
+        assert dates == sorted(dates) and len(set(dates)) == len(dates), policy.filename
+
+
 def test_versioned_cases_have_stale_markers():
     for case in load_golden():
         if case["kind"] == "versioned":
@@ -84,3 +91,4 @@ def test_declines_spots_dont_know_but_not_negative_policy_facts():
     assert not declines("Accidental damage is not covered by the warranty [1].", False)
     assert not declines("Cash on delivery is not available [1].", False)
     assert not declines("No. Express shipping is unavailable for P.O. boxes [1].", False)
+    assert not declines("The fee is 10% [1]. An older document says otherwise.", False)

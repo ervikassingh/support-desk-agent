@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import timezone
 from typing import Any
 
 from pgvector.psycopg.vector import Vector
@@ -17,7 +18,7 @@ from rag.settings import get_settings
 _COLUMNS = """
 id::text AS id,
 document_id::text AS document_id,
-version, content_hash, source_type, source_uri, title, header_path,
+uploaded_at, content_hash, source_type, source_uri, title, header_path,
 page_start, page_end, chunk_index, char_start, char_end,
 embedding_model, content, embed_text
 """
@@ -38,11 +39,11 @@ def bm25_query_text(query: str) -> str:
 
 
 def canonicalize(rows: list[dict[str, Any]], rankings: list[list[str]]) -> list[list[str]]:
-    """Point every version of the same text at the newest row, then drop duplicates."""
+    """Point every upload of the same text at the most recently uploaded row, then drop duplicates."""
     newest: dict[str, dict[str, Any]] = {}
     for row in rows:
         current = newest.get(row["content_hash"])
-        if current is None or row["version"] > current["version"]:
+        if current is None or (row["uploaded_at"], row["id"]) > (current["uploaded_at"], current["id"]):
             newest[row["content_hash"]] = row
     alias = {row["id"]: newest[row["content_hash"]]["id"] for row in rows}
     rewritten: list[list[str]] = []
@@ -105,7 +106,7 @@ def _citation(index: int, row: dict[str, Any]) -> dict[str, Any]:
         "header_path": row["header_path"],
         "page_start": row["page_start"],
         "page_end": row["page_end"],
-        "version": row["version"],
+        "uploaded_at": row["uploaded_at"],
         "source_uri": row["source_uri"],
         "source_type": row["source_type"],
     }
@@ -139,6 +140,7 @@ async def retrieve(query: str, top_k: int = 5) -> dict[str, Any]:
     citations = []
     for item_id, score in fused[:top_k]:
         row = dict(by_id[item_id])
+        row["uploaded_at"] = row["uploaded_at"].astimezone(timezone.utc).isoformat()
         row["score"] = score
         documents.append(row)
         citations.append(_citation(len(citations) + 1, row))

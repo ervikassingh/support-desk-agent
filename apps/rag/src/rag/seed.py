@@ -8,12 +8,14 @@ import hashlib
 import io
 import json
 import re
+import shutil
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
 from docx import Document
 from fpdf import FPDF
+from psycopg import sql
 
 from rag.seed_corpus import EXTRA_CASES, POLICIES, Policy, Section, Version
 
@@ -221,57 +223,80 @@ def _file_hash(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-async def ingest_seed(*, fresh: bool = False) -> None:
-    """Ingest older versions first so the current file is the newest version of its source key.
+async def reset_documents() -> None:
+    """Drop every document, every chunk table, and every stored upload."""
+    from rag.db import connection
+    from rag.settings import get_settings
 
-    Without `fresh`, a document that already exists only gets the current file, and only
-    when it differs from the latest version. `fresh` deletes the seed documents first.
+    async with connection() as conn:
+        found = await conn.execute(
+            "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'chunks\\_%'"
+        )
+        for table in [row["tablename"] async for row in found]:
+            await conn.execute(sql.SQL("DROP TABLE IF EXISTS {}").format(sql.Identifier(table)))
+        await conn.execute("DROP TABLE IF EXISTS documents")
+        await conn.commit()
+    uploads = get_settings().uploads_path
+    if uploads.exists():
+        for child in uploads.iterdir():
+            if child.name == ".gitkeep":
+                continue
+            if child.is_dir():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+
+
+def _uploaded_at(version: Version) -> datetime:
+    """Seed files are back-dated to their effective date, so older policies are older uploads."""
+    return datetime.fromisoformat(version.label).replace(tzinfo=timezone.utc)
+
+
+async def ingest_seed(*, reset: bool = False) -> None:
+    """Ingest every seed file as its own document, dated by its effective date.
+
+    A file is skipped when a finished document with the same name and bytes exists.
+    `reset` first drops every document, chunk table, and stored upload.
     """
     from rag.db import connection, ensure_schema
     from rag.ingest import ingest_document, reserve_document
 
+    if reset:
+        await reset_documents()
     await ensure_schema()
     write_seed_files()
     for policy in POLICIES:
-        key = policy.filename
-        paths = [version_path(policy, version) for version in policy.versions()]
-        async with connection() as conn:
-            if fresh:
-                await conn.execute("DELETE FROM documents WHERE source_key = %s", (key,))
-                await conn.commit()
-            result = await conn.execute(
-                "SELECT content_hash FROM documents WHERE source_key = %s AND status = 'done' "
-                "ORDER BY version DESC LIMIT 1",
-                (key,),
+        for version in policy.versions():
+            path = version_path(policy, version)
+            label = path.relative_to(SEED_DIR)
+            async with connection() as conn:
+                result = await conn.execute(
+                    "SELECT 1 FROM documents WHERE filename = %s AND content_hash = %s AND status = 'done'",
+                    (path.name, _file_hash(path)),
+                )
+                exists = await result.fetchone()
+            if exists:
+                print(f"skipped {label}: already ingested")
+                continue
+            reserved = await reserve_document(
+                filename=path.name, source_uri=None, uploaded_at=_uploaded_at(version)
             )
-            latest = await result.fetchone()
-        if latest is None:
-            pending = paths
-        elif latest["content_hash"] == _file_hash(paths[-1]):
-            print(f"skipped {key}: latest version is already current")
-            continue
-        else:
-            pending = paths[-1:]
-            if len(paths) > 1:
-                print(f"{key} already exists; adding the current file only. Use --fresh for its history.")
-        for path in pending:
-            reserved = await reserve_document(source_key=key, filename=path.name, source_uri=None)
             Path(reserved["storage_path"]).write_bytes(path.read_bytes())
             await ingest_document(reserved["id"])
-            print(f"ingested {path.relative_to(SEED_DIR)} -> {reserved['id']} v{reserved['version']}")
+            print(f"ingested {label} -> {Path(reserved['storage_path']).name}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Write data/seed and apps/rag/evals/golden_dataset.json")
     parser.add_argument("--ingest", action="store_true", help="Also embed the seed files into ParadeDB")
     parser.add_argument(
-        "--fresh",
+        "--reset",
         action="store_true",
-        help="With --ingest, delete the seed documents first so every version is ingested in order",
+        help="With --ingest, first drop every document, chunk table, and stored upload",
     )
     args = parser.parse_args()
     if args.ingest:
-        asyncio.run(ingest_seed(fresh=args.fresh))
+        asyncio.run(ingest_seed(reset=args.reset))
         return
     paths = write_seed_files()
     for path in paths:

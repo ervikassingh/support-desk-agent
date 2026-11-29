@@ -1,8 +1,8 @@
 """The seed policy corpus: current documents, their older versions, and extra golden cases.
 
 Text is ASCII only because the PDF writer uses a core font. Older versions are listed
-oldest first and are ingested before the current file, so the current file is always
-the newest version of its source key.
+oldest first. Each label is an ISO effective date, and the seed ingest uses it as the
+upload date, so the current file is always the most recent upload of its name.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ class Section:
 
 @dataclass(frozen=True)
 class Version:
+    # ISO date (YYYY-MM-DD). Must increase from history to current.
     label: str
     intro: Section
     sections: tuple[Section, ...]

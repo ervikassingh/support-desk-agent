@@ -7,6 +7,7 @@ import ipaddress
 import re
 import socket
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin, urlsplit
@@ -50,8 +51,8 @@ def assert_public_http_url(url: str) -> None:
             raise RuntimeError(f"Refusing to fetch non-public address for {parsed.hostname}")
 
 
-def slugify(source_key: str) -> str:
-    name = re.sub(r"^https?://", "", source_key)
+def slugify(url: str) -> str:
+    name = re.sub(r"^https?://", "", url)
     slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", name).strip("-")[:80]
     return slug or "document"
 
@@ -59,7 +60,7 @@ def slugify(source_key: str) -> str:
 def _public(row: dict[str, Any]) -> dict[str, Any]:
     out = dict(row)
     out["id"] = str(out["id"])
-    for key in ("created_at", "updated_at"):
+    for key in ("uploaded_at", "created_at", "updated_at"):
         if out.get(key) is not None:
             out[key] = out[key].isoformat()
     return out
@@ -67,45 +68,44 @@ def _public(row: dict[str, Any]) -> dict[str, Any]:
 
 async def reserve_document(
     *,
-    source_key: str,
-    filename: str,
+    filename: str | None,
     source_uri: str | None,
+    uploaded_at: datetime | None = None,
 ) -> dict[str, Any]:
+    """Every upload is its own document, stored as uploads/<upload time>_<name>."""
     settings = get_settings()
-    slug = slugify(source_key)
+    uploaded = (uploaded_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    if not filename and source_uri:
+        filename = f"{slugify(source_uri)}.bin"
+    filename = safe_filename(filename or "upload")
+    stamp = uploaded.strftime("%Y-%m-%d_%H-%M-%S")
+    root = settings.uploads_path.resolve()
+    root.mkdir(parents=True, exist_ok=True)
     last_error: Exception | None = None
-    for _ in range(3):
+    for attempt in range(1, 4):
+        suffix = "" if attempt == 1 else f"-{attempt}"
+        absolute = (root / f"{stamp}{suffix}_{filename}").resolve()
+        if not absolute.is_relative_to(root):
+            raise RuntimeError("Upload path escapes the uploads directory")
+        doc_id = uuid.uuid4()
         async with connection() as conn:
-            current = await conn.execute(
-                "SELECT COALESCE(MAX(version), 0) + 1 AS version FROM documents WHERE source_key = %s",
-                (source_key,),
-            )
-            version = int((await current.fetchone())["version"])
-            doc_id = uuid.uuid4()
-            filename = safe_filename(filename)
-            relative = Path(slug) / f"v{version}" / filename
-            root = settings.uploads_path.resolve()
-            absolute = (root / relative).resolve()
-            if not absolute.is_relative_to(root):
-                raise RuntimeError("Upload path escapes the uploads directory")
-            absolute.parent.mkdir(parents=True, exist_ok=True)
             try:
                 async with conn.transaction():
                     await conn.execute(
                         """
                         INSERT INTO documents (
-                            id, source_key, version, filename, source_uri, status, storage_path
+                            id, filename, source_uri, status, storage_path, uploaded_at
                         )
-                        VALUES (%s, %s, %s, %s, %s, 'queued', %s)
+                        VALUES (%s, %s, %s, 'queued', %s, %s)
                         """,
-                        (doc_id, source_key, version, filename, source_uri, str(absolute)),
+                        (doc_id, filename, source_uri, str(absolute), uploaded),
                     )
             except UniqueViolation as exc:
                 last_error = exc
                 continue
             row = await conn.execute("SELECT * FROM documents WHERE id = %s", (doc_id,))
             return _public(await row.fetchone())
-    raise RuntimeError(f"Could not reserve a document version: {last_error}")
+    raise RuntimeError(f"Could not reserve a document: {last_error}")
 
 
 async def set_status(document_id: str, status: str, error: str | None = None) -> None:
@@ -134,7 +134,7 @@ async def get_document(document_id: str) -> dict[str, Any] | None:
 
 async def list_documents() -> list[dict[str, Any]]:
     async with connection() as conn:
-        result = await conn.execute("SELECT * FROM documents ORDER BY created_at DESC")
+        result = await conn.execute("SELECT * FROM documents ORDER BY uploaded_at DESC, created_at DESC")
         rows = [_public(row) async for row in result]
         counts = await _chunk_counts(conn)
     for row in rows:
@@ -215,10 +215,11 @@ async def ingest_document(document_id: str) -> None:
         renamed = path.with_suffix(expected)
         path.rename(renamed)
         path = renamed
+        filename = Path(row["filename"]).with_suffix(expected).name
         async with connection() as conn:
             await conn.execute(
                 "UPDATE documents SET storage_path = %s, filename = %s, updated_at = now() WHERE id = %s",
-                (str(path), renamed.name, document_id),
+                (str(path), filename, document_id),
             )
             await conn.commit()
 
@@ -252,7 +253,7 @@ async def ingest_document(document_id: str) -> None:
                     sql.SQL(
                         """
                         INSERT INTO {} (
-                            id, document_id, version, content_hash, source_type, source_uri,
+                            id, document_id, uploaded_at, content_hash, source_type, source_uri,
                             title, header_path, page_start, page_end, chunk_index,
                             char_start, char_end, embedding_model, content, embed_text, embedding
                         )
@@ -266,7 +267,7 @@ async def ingest_document(document_id: str) -> None:
                     (
                         uuid.uuid4(),
                         document_id,
-                        row["version"],
+                        row["uploaded_at"],
                         chunk_hash,
                         kind,
                         source_uri,

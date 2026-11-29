@@ -64,7 +64,7 @@ def declines(answer: str | None, refused: bool) -> bool:
 
 
 def stale_in_top(documents: list[dict], stale: list[dict], k: int = 5) -> bool:
-    """Whether an older, superseded version of a labeled section ranks in the top k."""
+    """Whether an older upload's superseded text of a labeled section ranks in the top k."""
     return any(
         (doc.get("title") or "") == marker["title"] and contains_phrase(doc.get("content"), marker["contains"])
         for doc in documents[:k]
@@ -156,7 +156,7 @@ async def run_rag_evals(
                 {
                     "title": doc.get("title"),
                     "header_path": doc.get("header_path"),
-                    "version": doc.get("version"),
+                    "uploaded_at": doc.get("uploaded_at"),
                     "score": doc.get("score"),
                     "relevant": bool(flags[index]) if index < len(flags) else False,
                 }

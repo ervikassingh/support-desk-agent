@@ -15,15 +15,23 @@ from rag.settings import get_settings
 
 _SYSTEM = """You answer support-policy questions using only the context below.
 If the context does not contain the answer, say you don't know. Do not guess.
+Each block shows when its document was uploaded. If blocks disagree, answer from the most
+recently uploaded one and add one short sentence saying an older document says otherwise.
+Do not repeat the older details.
 Cite the context blocks you used as [n].
 
 {context}
 """
 
 
+def uploaded_label(value: str | None) -> str:
+    """ISO UTC timestamp as 'YYYY-MM-DD HH:MM UTC'."""
+    return f"{value[:16].replace('T', ' ')} UTC" if value else "unknown"
+
+
 def context_block(index: int, document: dict[str, Any]) -> str:
     meta = (
-        f"metadata: version={document.get('version')} "
+        f"metadata: uploaded={uploaded_label(document.get('uploaded_at'))} "
         f"pages={document.get('page_start')}-{document.get('page_end')} "
         f"source={document.get('source_uri') or document.get('title')} "
         f"type={document.get('source_type')}"

@@ -87,13 +87,13 @@ export function metricGroups(suite: Suite, params: Record<string, unknown>): Met
         ],
       },
       {
-        title: 'Versions',
+        title: 'Older uploads',
         metrics: [
-          { key: 'stale_in_top_5_rate', label: 'Stale version in top 5', hint: 'Questions on changed sections where an older version of the section ranked in the top 5', format: 'pct', better: 'lower' },
+          { key: 'stale_in_top_5_rate', label: 'Older upload in top 5', hint: 'Questions on changed sections where an older upload of the section ranked in the top 5', format: 'pct', better: 'lower' },
           ...(params.answer !== false
             ? [
                 { key: 'fact_recall', label: 'Fact recall', hint: 'Required facts (amounts, days, limits) found in the answer', format: 'pct' as const, better: 'higher' as const },
-                { key: 'stale_answer_rate', label: 'Stale facts in answer', hint: 'Answers that repeat a value from an older version of the policy', format: 'pct' as const, better: 'lower' as const },
+                { key: 'stale_answer_rate', label: 'Stale facts in answer', hint: 'Answers that repeat a value from an older upload of the policy', format: 'pct' as const, better: 'lower' as const },
               ]
             : []),
         ],

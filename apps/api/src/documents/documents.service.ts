@@ -6,11 +6,10 @@ import { RagClientService } from '../clients/rag-client.service.js';
 
 type Reserved = {
   id: string;
-  version: number;
   filename: string;
   storage_path: string;
   status: string;
-  source_key: string;
+  uploaded_at: string;
   source_type: string | null;
   source_uri: string | null;
   title: string | null;
@@ -21,8 +20,7 @@ type Reserved = {
 
 export type DocumentView = {
   id: string;
-  sourceKey: string;
-  version: number;
+  uploadedAt: string;
   filename: string;
   sourceType: string | null;
   sourceUri: string | null;
@@ -36,8 +34,7 @@ export type DocumentView = {
 function toView(row: Reserved): DocumentView {
   return {
     id: row.id,
-    sourceKey: row.source_key,
-    version: row.version,
+    uploadedAt: row.uploaded_at,
     filename: row.filename,
     sourceType: row.source_type,
     sourceUri: row.source_uri,
@@ -83,7 +80,6 @@ export class DocumentsService {
 
   async uploadFile(file: Express.Multer.File): Promise<DocumentView> {
     const reserved = await this.reserve({
-      sourceKey: file.originalname,
       filename: file.originalname,
       sourceUri: null,
     });
@@ -95,8 +91,7 @@ export class DocumentsService {
 
   async uploadUrl(url: string): Promise<DocumentView> {
     const reserved = await this.reserve({
-      sourceKey: url,
-      filename: 'snapshot.bin',
+      filename: null,
       sourceUri: url,
     });
     await this.enqueue(reserved.id);
@@ -113,8 +108,7 @@ export class DocumentsService {
   }
 
   private async reserve(body: {
-    sourceKey: string;
-    filename: string;
+    filename: string | null;
     sourceUri: string | null;
   }): Promise<Reserved> {
     return this.rag.request<Reserved>('/documents/reserve', {

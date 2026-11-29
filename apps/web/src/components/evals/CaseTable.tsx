@@ -17,7 +17,7 @@ type RagRow = {
   expected?: { title: string; header_path: string; contains?: string }[];
   reference_answer?: string | null;
   ranking: Record<string, number>;
-  retrieved: { title: string | null; header_path: string | null; version?: number | null; score: number | null; relevant?: boolean }[];
+  retrieved: { title: string | null; header_path: string | null; uploaded_at?: string | null; score: number | null; relevant?: boolean }[];
   answer?: string | null;
   refused?: boolean;
   e2e_ms?: number;
@@ -122,7 +122,7 @@ function build(run: EvalRun): { name: string; columns: Column[]; items: Item[] }
         id: row.id,
         failing: unanswerable ? row.declined === false : !row.ranking.hit_at_5,
         title: row.question,
-        subtitle: `${row.id}${unanswerable ? ' · should decline' : ''}${row.stale_in_top_5 ? ' · stale version in top 5' : ''}${row.relevance_source === 'judge' ? ' · judged relevance' : ''}`,
+        subtitle: `${row.id}${unanswerable ? ' · should decline' : ''}${row.stale_in_top_5 ? ' · older upload in top 5' : ''}${row.relevance_source === 'judge' ? ' · judged relevance' : ''}`,
         cells: [
           unanswerable
             ? row.declined === undefined
@@ -453,7 +453,7 @@ function RagDetail({ row }: { row: RagRow }) {
               <span className="rank">{index + 1}</span>
               <span className="ranked-text">
                 <strong>{doc.title ?? 'Untitled'}</strong>
-                <span>{doc.header_path ?? ''}{doc.version != null ? ` · v${doc.version}` : ''}</span>
+                <span>{doc.header_path ?? ''}{doc.uploaded_at ? ` · uploaded ${doc.uploaded_at.slice(0, 10)}` : ''}</span>
               </span>
               {doc.relevant ? <span className="pill pill-ok">expected</span> : null}
             </li>
