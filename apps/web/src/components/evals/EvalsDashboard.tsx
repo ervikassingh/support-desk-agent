@@ -14,6 +14,8 @@ import {
   paramsLabel,
   sameParams,
   suiteInfo,
+  updateUrl,
+  urlParam,
   when,
 } from './model';
 
@@ -60,11 +62,19 @@ export function EvalsDashboard() {
   const listedSuite = useRef<Suite>(suite);
   const runsRef = useRef(runs);
   runsRef.current = runs;
+  // Run id from the page URL, used once for the first list that loads.
+  const linkedRun = useRef<string | null>(null);
 
   useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get('suite');
+    const fromUrl = urlParam('suite');
     if (fromUrl && SUITES.some((item) => item.id === fromUrl)) setSuite(fromUrl as Suite);
+    linkedRun.current = urlParam('run');
   }, []);
+
+  useEffect(() => {
+    if (!selectedId || urlParam('run') === selectedId) return;
+    updateUrl({ run: selectedId, case: null });
+  }, [selectedId]);
 
   const loadRuns = useCallback(async (target: Suite) => {
     listedSuite.current = target;
@@ -83,7 +93,10 @@ export function EvalsDashboard() {
     setStartError(null);
     loadRuns(suite)
       .then((rows) => {
-        if (!cancelled) setSelectedId(rows.find((row) => row.suite === suite)?.id ?? null);
+        if (cancelled) return;
+        const linked = linkedRun.current;
+        linkedRun.current = null;
+        setSelectedId(linked ?? rows.find((row) => row.suite === suite)?.id ?? null);
       })
       .catch((error: unknown) => {
         if (!cancelled) {
@@ -165,9 +178,8 @@ export function EvalsDashboard() {
     setSelectedId(null);
     setDetail(null);
     setLoadError(null);
-    const url = new URL(window.location.href);
-    url.searchParams.set('suite', next);
-    window.history.replaceState(null, '', url);
+    linkedRun.current = null;
+    updateUrl({ suite: next, run: null, case: null });
   }
 
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
@@ -404,6 +416,17 @@ function RunView({ run, previous, now }: { run: EvalRun; previous: EvalRun | nul
   const summary = run.summary ?? {};
   const langsmith = (run.result?.langsmith ?? null) as { uploaded?: boolean; project?: string; reason?: string } | null;
   const pct = run.total ? Math.min(100, Math.round((run.done / run.total) * 100)) : 0;
+  const [metricsOpen, setMetricsOpen] = useState(true);
+  const [closedGroups, setClosedGroups] = useState<Set<string>>(() => new Set());
+
+  function toggleGroup(title: string) {
+    setClosedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(title)) next.delete(title);
+      else next.add(title);
+      return next;
+    });
+  }
 
   return (
     <>
@@ -421,7 +444,21 @@ function RunView({ run, previous, now }: { run: EvalRun; previous: EvalRun | nul
               </span>
             </p>
           </div>
-          <StatusPill run={run} />
+          <div className="run-view-actions">
+            <StatusPill run={run} />
+            {run.status === 'done' ? (
+              <button
+                type="button"
+                className="collapse-btn"
+                aria-expanded={metricsOpen}
+                aria-controls="run-metrics"
+                onClick={() => setMetricsOpen((value) => !value)}
+              >
+                <ChevronIcon />
+                {metricsOpen ? 'Hide metrics' : 'Show metrics'}
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {run.status === 'running' ? (
@@ -449,33 +486,50 @@ function RunView({ run, previous, now }: { run: EvalRun; previous: EvalRun | nul
           </p>
         ) : null}
 
-        {run.status === 'done' ? (
-          <div className="metric-groups">
-            {groups.map((group) => (
-              <div key={group.title} className="metric-group">
-                <h3 className="group-title">{group.title}</h3>
-                <div className="metric-grid">
-                  {group.metrics.map((metric) => {
-                    const value = summary[metric.key];
-                    const change = previous ? delta(value, previous.summary?.[metric.key], metric) : null;
-                    const ratio = metric.format === 'pct' || metric.format === 'score';
-                    return (
-                      <div key={metric.key} className="metric">
-                        <span className="metric-label">{metric.label}</span>
-                        <span className="metric-value">{formatValue(value, metric.format)}</span>
-                        {ratio && value != null ? (
-                          <span className="metric-bar" aria-hidden="true">
-                            <span style={{ width: `${Math.round(value * 100)}%` }} />
-                          </span>
-                        ) : null}
-                        {change ? <span className={`delta delta-${change.tone}`}>{change.text}</span> : null}
-                        <span className="metric-hint">{metric.hint}</span>
-                      </div>
-                    );
-                  })}
+        {run.status === 'done' && metricsOpen ? (
+          <div className="metric-groups" id="run-metrics">
+            {groups.map((group, groupIndex) => {
+              const groupOpen = !closedGroups.has(group.title);
+              const groupId = `metric-group-${groupIndex}`;
+              return (
+                <div key={group.title} className="metric-group">
+                  <h3 className="group-title">
+                    <button
+                      type="button"
+                      className="group-toggle"
+                      aria-expanded={groupOpen}
+                      aria-controls={groupId}
+                      onClick={() => toggleGroup(group.title)}
+                    >
+                      <ChevronIcon />
+                      {group.title}
+                    </button>
+                  </h3>
+                  {groupOpen ? (
+                    <div className="metric-grid" id={groupId}>
+                      {group.metrics.map((metric) => {
+                        const value = summary[metric.key];
+                        const change = previous ? delta(value, previous.summary?.[metric.key], metric) : null;
+                        const ratio = metric.format === 'pct' || metric.format === 'score';
+                        return (
+                          <div key={metric.key} className="metric">
+                            <span className="metric-label">{metric.label}</span>
+                            <span className="metric-value">{formatValue(value, metric.format)}</span>
+                            {ratio && value != null ? (
+                              <span className="metric-bar" aria-hidden="true">
+                                <span style={{ width: `${Math.round(value * 100)}%` }} />
+                              </span>
+                            ) : null}
+                            {change ? <span className={`delta delta-${change.tone}`}>{change.text}</span> : null}
+                            <span className="metric-hint">{metric.hint}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </div>
-              </div>
-            ))}
+              );
+            })}
             <p className="compare-note">
               {previous
                 ? `Changes are against the run from ${when(previous.started_at)}, which used the same settings.`
@@ -572,6 +626,14 @@ function PlayIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="toggle-chev">
+      <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

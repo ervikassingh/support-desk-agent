@@ -281,3 +281,16 @@ export function when(iso: string): string {
   if (sameDay) return `Today, ${time}`;
   return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`;
 }
+
+export function urlParam(key: string): string | null {
+  return new URLSearchParams(window.location.search).get(key);
+}
+
+export function updateUrl(params: Record<string, string | null>) {
+  const url = new URL(window.location.href);
+  for (const [key, value] of Object.entries(params)) {
+    if (value === null) url.searchParams.delete(key);
+    else url.searchParams.set(key, value);
+  }
+  if (url.href !== window.location.href) window.history.replaceState(null, '', url);
+}
