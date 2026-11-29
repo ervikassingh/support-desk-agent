@@ -78,7 +78,7 @@ type SafetyRow = {
 
 type Filter = 'all' | 'failing';
 
-type Column = { label: string; className?: string };
+type Column = { label: string; head?: ReactNode; className?: string };
 type Item = {
   id: string;
   failing: boolean;
@@ -153,11 +153,11 @@ function build(run: EvalRun): { name: string; columns: Column[]; items: Item[] }
   if (run.suite === 'agent_cache') {
     const data = (result.cases as CacheRow[] | undefined) ?? [];
     const columns: Column[] = [
-      { label: 'First token, off → on', className: 'num' },
-      { label: 'Cost, off → on', className: 'num' },
+      { label: 'First token, off → on', head: <ColHead title="First token" hint="off → on" />, className: 'num right' },
+      { label: 'Cost, off → on', head: <ColHead title="Cost" hint="off → on" />, className: 'num right' },
       { label: 'Saved', className: 'num right' },
-      { label: 'Read from cache', className: 'num right' },
-      { label: 'Result' },
+      { label: 'Read from cache', head: <ColHead title="Cache read" />, className: 'num right' },
+      { label: 'Result', className: 'right' },
     ];
     const items = data.map((row) => ({
       id: row.id,
@@ -167,9 +167,9 @@ function build(run: EvalRun): { name: string; columns: Column[]; items: Item[] }
       cells: [
         <Pair key="ttft" off={row.off.ttft_any_ms} on={row.on.ttft_any_ms} format="ms" />,
         <Pair key="cost" off={row.off.cost_usd} on={row.on.cost_usd} format="usd" />,
-        <span key="saved">
-          {formatValue(row.saved_usd, 'usd')}
-          {row.saved_pct != null ? <span className="muted"> ({formatValue(row.saved_pct, 'pct')})</span> : null}
+        <span key="saved" className="num-stack">
+          <span>{formatValue(row.saved_usd, 'usd')}</span>
+          {row.saved_pct != null ? <span className="muted">{formatValue(row.saved_pct, 'pct')}</span> : null}
         </span>,
         formatValue(row.on.cached_tokens, 'int'),
         <Check key="ok" ok={!row.failing} label={row.failing ? 'Miss' : 'Ok'} />,
@@ -246,7 +246,7 @@ export function CaseTable({ run }: { run: EvalRun }) {
               <tr>
                 <th scope="col">{name}</th>
                 {columns.map((col) => (
-                  <th key={col.label} scope="col" className={col.className}>{col.label}</th>
+                  <th key={col.label} scope="col" className={col.className}>{col.head ?? col.label}</th>
                 ))}
               </tr>
             </thead>
@@ -502,13 +502,24 @@ function ToolDetail({ row }: { row: ToolRow }) {
   );
 }
 
+function ColHead({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <span className="col-head">
+      <span>{title}</span>
+      {hint ? <span className="col-head-hint">{hint}</span> : null}
+    </span>
+  );
+}
+
 function Pair({ off, on, format }: { off: number | null | undefined; on: number | null | undefined; format: 'ms' | 'usd' }) {
   const better = off != null && on != null && on < off;
   return (
     <span className="pair">
       <span className="muted">{formatValue(off, format)}</span>
-      <span className="pair-arrow" aria-hidden="true">→</span>
-      <span className={better ? 'pair-better' : undefined}>{formatValue(on, format)}</span>
+      <span className={better ? 'pair-better' : undefined}>
+        <span className="pair-arrow" aria-hidden="true">→ </span>
+        {formatValue(on, format)}
+      </span>
     </span>
   );
 }
