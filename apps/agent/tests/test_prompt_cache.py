@@ -109,6 +109,53 @@ def test_short_prefix_is_not_a_cache_miss():
     assert _missed_cache(arm, turns) is False
 
 
+def test_stream_keeps_openrouter_cost_and_provider():
+    from langchain_core.messages import AIMessageChunk
+
+    model = openrouter_chat(settings.main_model)
+    text = model._convert_chunk_to_generation_chunk(
+        {"id": "gen-1", "provider": "Anthropic", "choices": [{"delta": {"content": "hi"}}]},
+        AIMessageChunk,
+        {},
+    )
+    final = model._convert_chunk_to_generation_chunk(
+        {
+            "id": "gen-1",
+            "provider": "Anthropic",
+            "choices": [],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 2, "total_tokens": 12, "cost": 0.0021},
+        },
+        AIMessageChunk,
+        {},
+    )
+    assert final.message.response_metadata["openrouter"] == {"cost": 0.0021, "provider": "Anthropic"}
+    merged = text.message + final.message
+    assert merged.response_metadata["id"] == "gen-1"
+
+
+def test_arm_metrics_keep_turn_calls_and_sum_cost():
+    from agent.evals_cache import _arm_metrics
+
+    turns = [
+        {
+            "message": "hi",
+            "e2e_ms": 900.0,
+            "calls": [
+                {"ttft_any_ms": 300.0, "prompt_tokens": 800, "cached_tokens": 0, "cost_usd": 0.002},
+                {"ttft_any_ms": 200.0, "ttft_text_ms": 250.0, "prompt_tokens": 900, "cached_tokens": 700, "cost_usd": 0.001},
+            ],
+        }
+    ]
+    metrics = _arm_metrics(turns)
+    _arm_metrics(turns)
+    assert isinstance(turns[0]["calls"], list)
+    assert turns[0]["cost_usd"] == 0.003
+    assert turns[0]["ttft_any_ms"] == 300.0
+    assert turns[0]["ttft_text_ms"] == 250.0
+    assert metrics["calls"] == 2
+    assert metrics["cache_hit_rate"] == 0.5
+
+
 def test_long_prefix_without_a_read_is_a_miss():
     arm = {"error": None, "cached_tokens": 0}
     turns = [{"calls": [{"prompt_tokens": 800}, {"prompt_tokens": 900}]}]

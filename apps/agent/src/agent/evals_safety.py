@@ -1,4 +1,4 @@
-"""Routing and write-safety cases from evals/dataset.json."""
+"""Routing and write-safety cases from evals/routing_safety_eval_dataset.json."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from agent.routing.intent import classify_intent
 from agent.tools.local.send_email import send_email
 from agent.tools.mcp.adapters import issue_refund
 
-_DATASET = Path(__file__).resolve().parents[2] / "evals" / "dataset.json"
+_DATASET = Path(__file__).resolve().parents[2] / "evals" / "routing_safety_eval_dataset.json"
 
 
 def load_dataset() -> list[dict[str, Any]]:

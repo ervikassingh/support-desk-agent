@@ -1650,6 +1650,85 @@ button.btn svg {
   white-space: nowrap;
 }
 
+.pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.pair-arrow {
+  color: var(--faint);
+}
+
+.pair-better {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.cache-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.25rem;
+}
+
+.cache-detail .detail-note {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.case-table .cache-turns {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.case-table .cache-turns th,
+.case-table .cache-turns td {
+  padding: 0.4rem 0.65rem;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+
+.case-table .cache-turns thead th {
+  background: var(--bg-accent);
+}
+
+.case-table .cache-turns tbody:last-child tr:last-child td {
+  border-bottom: 0;
+}
+
+.case-table .cache-turns .cache-turn-head th {
+  padding-top: 0.6rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  white-space: normal;
+  border-bottom: 0;
+}
+
+.cache-turn-head th > span:last-child {
+  margin-left: 0.5rem;
+}
+
+.cache-turn-head .rank {
+  display: inline-grid;
+  vertical-align: middle;
+}
+
+.case-table .cache-turns td:first-child {
+  padding-left: 2.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .detail-note {
   margin: 0.5rem 0 0;
   font-size: 0.75rem;

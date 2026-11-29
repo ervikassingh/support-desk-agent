@@ -11,10 +11,10 @@ from agent.settings import settings
 
 
 class OpenRouterChat(ChatOpenAI):
-    """ChatOpenAI that keeps the generation id and a reasoning flag from stream chunks.
+    """ChatOpenAI that keeps OpenRouter stream fields LangChain drops.
 
-    LangChain drops the chat-completions id while streaming. The cache eval looks
-    that id up on OpenRouter. The reasoning flag is removed before the message
+    Keeps the generation id, the billed cost and provider from the final usage
+    chunk, and a reasoning flag. The reasoning flag is removed before the message
     is checkpointed, so it is not sent back on the next turn.
     """
 
@@ -29,9 +29,13 @@ class OpenRouterChat(ChatOpenAI):
         )
         if generation is None:
             return None
+        meta = generation.message.response_metadata
         generation_id = chunk.get("id")
         if generation_id:
-            generation.message.response_metadata["id"] = generation_id
+            meta["id"] = generation_id
+        usage = chunk.get("usage") or {}
+        if usage.get("cost") is not None or chunk.get("provider"):
+            meta["openrouter"] = {"cost": usage.get("cost"), "provider": chunk.get("provider")}
         choices = chunk.get("choices") or []
         delta = (choices[0] or {}).get("delta") if choices else None
         if isinstance(delta, dict) and (

@@ -26,7 +26,7 @@ from rag.evals.metrics import (
 from rag.retrieve import retrieve
 from rag.settings import get_settings
 
-_GOLDEN = Path(__file__).resolve().parents[3] / "evals" / "golden.json"
+_GOLDEN = Path(__file__).resolve().parents[3] / "evals" / "golden_dataset.json"
 
 
 def load_golden() -> list[dict[str, Any]]:

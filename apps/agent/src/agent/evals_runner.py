@@ -14,7 +14,7 @@ from langchain_core.messages import HumanMessage
 from agent.evals_metrics import pass_at_k, pass_hat_k
 from agent.settings import settings
 
-_TASKS = Path(__file__).resolve().parents[2] / "evals" / "tool_tasks.json"
+_TASKS = Path(__file__).resolve().parents[2] / "evals" / "tool_call_eval_dataset.json"
 
 
 def load_tasks() -> list[dict[str, Any]]:

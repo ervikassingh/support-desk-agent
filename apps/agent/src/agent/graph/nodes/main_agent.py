@@ -120,6 +120,8 @@ async def main_agent(state: AgentState, config: RunnableConfig) -> dict[str, Any
     first_text: float | None = None
     usage: dict[str, Any] | None = None
     generation_id: str | None = None
+    cost: float | None = None
+    provider: str | None = None
     assembled: Any = None
     async for chunk in model.astream(messages):
         now = time.perf_counter()
@@ -130,9 +132,14 @@ async def main_agent(state: AgentState, config: RunnableConfig) -> dict[str, Any
             first_text = now
         if getattr(chunk, "usage_metadata", None):
             usage = dict(chunk.usage_metadata)
-        chunk_id = (getattr(chunk, "response_metadata", None) or {}).get("id")
-        if chunk_id:
-            generation_id = str(chunk_id)
+        meta = getattr(chunk, "response_metadata", None) or {}
+        if meta.get("id"):
+            generation_id = str(meta["id"])
+        billing = meta.pop("openrouter", None) or {}
+        if billing.get("cost") is not None:
+            cost = float(billing["cost"])
+        if billing.get("provider"):
+            provider = str(billing["provider"])
         assembled = chunk if assembled is None else assembled + chunk
 
     if assembled is None:
@@ -155,6 +162,8 @@ async def main_agent(state: AgentState, config: RunnableConfig) -> dict[str, Any
             "completion_tokens": completion,
             "cached_tokens": cached,
             "cache_write_tokens": written,
+            "cost_usd": cost,
+            "provider": provider,
             "generation_id": generation_id,
         }
     )

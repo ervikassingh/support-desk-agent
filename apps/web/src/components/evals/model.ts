@@ -154,7 +154,8 @@ export function metricGroups(suite: Suite, params: Record<string, unknown>): Met
         metrics: [
           { key: 'cost_usd_off', label: 'Cost, cache off', hint: 'Billed by OpenRouter, including every main-model call', format: 'usd', better: 'lower' },
           { key: 'cost_usd_on', label: 'Cost, cache on', hint: 'Includes cache-write surcharge and cache-read discount', format: 'usd', better: 'lower' },
-          { key: 'cache_discount_usd_on', label: 'Cache discount', hint: 'Sum of OpenRouter cache_discount. A write is negative and a read is positive', format: 'usd', better: 'higher' },
+          { key: 'saved_usd', label: 'Saved', hint: 'Cost off minus cost on. Negative when cache writes outweigh reads', format: 'usd', better: 'higher' },
+          { key: 'saved_pct', label: 'Saved share', hint: 'Saving as a share of the cache-off cost', format: 'pct', better: 'higher' },
           { key: 'prompt_tokens_on', label: 'Prompt tokens', hint: 'Main-model prompt tokens with caching on', format: 'int', better: 'lower' },
           { key: 'completion_tokens_on', label: 'Completion tokens', hint: 'Main-model completion tokens with caching on', format: 'int', better: 'lower' },
         ],
@@ -204,8 +205,11 @@ export function formatValue(value: number | null | undefined, format: Format): s
       return value >= 10000 ? `${(value / 1000).toFixed(1)} s` : `${Math.round(value).toLocaleString()} ms`;
     case 'int':
       return Math.round(value).toLocaleString();
-    case 'usd':
-      return value < 0.01 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`;
+    case 'usd': {
+      const sign = value < 0 ? '−' : '';
+      const size = Math.abs(value);
+      return `${sign}$${size < 0.01 ? size.toFixed(4) : size.toFixed(2)}`;
+    }
   }
 }
 

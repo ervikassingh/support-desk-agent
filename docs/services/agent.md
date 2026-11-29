@@ -95,9 +95,9 @@ Model clients are cached per process: restart after changing a model.
 
 ## Evals
 
-- **Routing and write safety** (`evals/dataset.json`): `poetry run python evals/run_evals.py`. Checks intent routing, and that `issue_refund` / `send_email` refuse without an approval or confirmation id. Exits non-zero on failure.
-- **Tool calls** (`evals/tool_tasks.json`): `POST /evals/run {n, k}`. Runs each task `n` times through the graph and reports tool-call accuracy, pass@k (at least one of `k` runs passes), and pass^k (all `k` pass, the reliability number).
-- **Prompt caching** (`evals/cache_tasks.json`): `POST /evals/jobs` with `suite: agent_cache`. Each scenario runs through the graph with caching off, then on. Scenarios are ordinary chats and one thread that is summarized before the measured turns. Reports time to first token, billed cost, and cache reads. The enable flag can stay off; TTL and provider come from the env above.
+- **Routing and write safety** (`evals/routing_safety_eval_dataset.json`): `poetry run python evals/run_evals.py`. Checks intent routing, and that `issue_refund` / `send_email` refuse without an approval or confirmation id. Exits non-zero on failure.
+- **Tool calls** (`evals/tool_call_eval_dataset.json`): `POST /evals/run {n, k}`. Runs each task `n` times through the graph and reports tool-call accuracy, pass@k (at least one of `k` runs passes), and pass^k (all `k` pass, the reliability number).
+- **Prompt caching** (`evals/cache_eval_dataset.json`): `POST /evals/jobs` with `suite: agent_cache`. Each scenario runs through the graph with caching off, then on. Scenarios are ordinary chats and one thread that is summarized before the measured turns. Reports time to first token, billed cost, and cache reads. The enable flag can stay off; TTL and provider come from the env above.
 
 ## Known gaps
 

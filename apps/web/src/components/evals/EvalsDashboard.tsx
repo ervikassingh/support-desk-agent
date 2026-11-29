@@ -55,6 +55,11 @@ export function EvalsDashboard() {
     agent_safety: null,
     agent_cache: null,
   });
+  // The suite whose list was requested last. A response for an older suite must
+  // not replace the history of the tab the user is looking at.
+  const listedSuite = useRef<Suite>(suite);
+  const runsRef = useRef(runs);
+  runsRef.current = runs;
 
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get('suite');
@@ -62,8 +67,10 @@ export function EvalsDashboard() {
   }, []);
 
   const loadRuns = useCallback(async (target: Suite) => {
+    listedSuite.current = target;
     const rows = await api<EvalRun[]>(`/evals/${target}/runs?limit=30`);
-    setRuns(rows);
+    if (listedSuite.current !== target) return rows;
+    setRuns(rows.filter((row) => row.suite === target));
     setLoadError(null);
     return rows;
   }, []);
@@ -76,7 +83,7 @@ export function EvalsDashboard() {
     setStartError(null);
     loadRuns(suite)
       .then((rows) => {
-        if (!cancelled) setSelectedId(rows[0]?.id ?? null);
+        if (!cancelled) setSelectedId(rows.find((row) => row.suite === suite)?.id ?? null);
       })
       .catch((error: unknown) => {
         if (!cancelled) {
@@ -91,18 +98,41 @@ export function EvalsDashboard() {
 
   useEffect(() => {
     if (!selectedId) return;
+    const id = selectedId;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
+    function showLatestInstead(id: string) {
+      const remaining = (runsRef.current ?? []).filter((row) => row.id !== id && row.suite === suite);
+      runsRef.current = remaining;
+      setLoadError(null);
+      setDetail((current) => (current?.id === id ? null : current));
+      setRuns(remaining);
+      setSelectedId((current) => (current === id ? (remaining[0]?.id ?? null) : current));
+    }
+
     async function tick() {
       try {
-        const run = await api<EvalRun>(`/evals/${suite}/runs/${selectedId}`);
+        const run = await api<EvalRun>(`/evals/${suite}/runs/${id}`);
         if (cancelled) return;
+        // A run from another suite is not this tab's history.
+        if (run.suite !== suite) {
+          showLatestInstead(id);
+          return;
+        }
+        setLoadError(null);
         setDetail(run);
         setRuns((rows) => rows?.map((row) => (row.id === run.id ? { ...row, ...run, result: undefined } : row)) ?? rows);
         if (run.status === 'running') timer = setTimeout(tick, 2000);
       } catch (error) {
-        if (!cancelled) setLoadError(error instanceof Error ? error.message : 'Could not load the run');
+        if (cancelled) return;
+        const message = error instanceof Error ? error.message : 'Could not load the run';
+        // The id belongs to another suite, or the run was deleted.
+        if (/not found/i.test(message)) {
+          showLatestInstead(id);
+          return;
+        }
+        setLoadError(message);
       }
     }
 
@@ -130,7 +160,11 @@ export function EvalsDashboard() {
   }, [anyRunning]);
 
   function selectSuite(next: Suite) {
+    if (next === suite) return;
     setSuite(next);
+    setSelectedId(null);
+    setDetail(null);
+    setLoadError(null);
     const url = new URL(window.location.href);
     url.searchParams.set('suite', next);
     window.history.replaceState(null, '', url);
@@ -169,12 +203,13 @@ export function EvalsDashboard() {
   }
 
   const info = suiteInfo(suite);
-  const selected = detail && detail.id === selectedId ? detail : null;
+  const history = runs?.filter((row) => row.suite === suite) ?? null;
+  const selected = detail && detail.id === selectedId && detail.suite === suite ? detail : null;
   const previous = useMemo(() => {
-    if (!selected || !runs) return null;
-    const index = runs.findIndex((row) => row.id === selected.id);
-    return runs.slice(index + 1).find((row) => row.status === 'done' && sameParams(row, selected)) ?? null;
-  }, [runs, selected]);
+    if (!selected || !history) return null;
+    const index = history.findIndex((row) => row.id === selected.id);
+    return history.slice(index + 1).find((row) => row.status === 'done' && sameParams(row, selected)) ?? null;
+  }, [history, selected]);
 
   return (
     <div className="evals">
@@ -303,7 +338,7 @@ export function EvalsDashboard() {
               <span className="skeleton w-90" />
               <span className="skeleton w-70" />
             </div>
-          ) : runs.length === 0 && !loadError ? (
+          ) : !history?.length && !loadError && !selectedId ? (
             <section className="panel empty-runs">
               <div className="empty-icon" aria-hidden="true"><ChartIcon /></div>
               <h2>No runs yet</h2>
@@ -311,7 +346,7 @@ export function EvalsDashboard() {
             </section>
           ) : selected ? (
             <RunView key={selected.id} run={selected} previous={previous} now={now} />
-          ) : selectedId ? (
+          ) : selectedId && !loadError ? (
             <div className="panel skeleton-panel" aria-busy="true" aria-label="Loading run">
               <span className="skeleton w-40" />
               <span className="skeleton w-90" />
@@ -322,11 +357,11 @@ export function EvalsDashboard() {
         <aside className="panel history" aria-labelledby="history-title">
           <div className="eval-section-head">
             <h2 id="history-title">Run history</h2>
-            {runs?.length ? <span className="seg-count">{runs.length}</span> : null}
+            {history?.length ? <span className="seg-count">{history.length}</span> : null}
           </div>
-          {runs && runs.length > 0 ? (
+          {history && history.length > 0 ? (
             <ul className="history-list">
-              {runs.map((row) => {
+              {history.map((row) => {
                 const top = headline(row);
                 return (
                   <li key={row.id}>

@@ -31,18 +31,19 @@ type ToolRow = {
   [key: string]: unknown;
 };
 
-type CacheCall = {
+type CacheTurn = {
+  message: string;
+  e2e_ms?: number;
+  error?: string;
+  calls: unknown[];
   ttft_any_ms?: number | null;
   ttft_text_ms?: number | null;
+  model_ms?: number;
   prompt_tokens?: number;
   cached_tokens?: number;
   cache_write_tokens?: number;
   cost_usd?: number | null;
-  provider?: string | null;
-  generation_id?: string | null;
-  cost_error?: string;
 };
-type CacheTurn = { message: string; e2e_ms?: number; error?: string; calls: CacheCall[] };
 type CacheArm = {
   ttft_any_ms: number | null;
   ttft_text_ms: number | null;
@@ -60,6 +61,8 @@ type CacheRow = {
   id: string;
   kind: 'chat' | 'summarized';
   failing: boolean;
+  saved_usd?: number | null;
+  saved_pct?: number | null;
   off: CacheArm;
   on: CacheArm;
 };
@@ -361,12 +364,10 @@ function CacheTable({ rows, open, onToggle }: { rows: CacheRow[]; open: string |
       <thead>
         <tr>
           <th scope="col">Scenario</th>
-          <th scope="col">Kind</th>
-          <th scope="col">First token off</th>
-          <th scope="col">First token on</th>
-          <th scope="col">Cost off</th>
-          <th scope="col">Cost on</th>
-          <th scope="col">Cached</th>
+          <th scope="col">First token, off → on</th>
+          <th scope="col">Cost, off → on</th>
+          <th scope="col" className="right">Saved</th>
+          <th scope="col" className="right">Read from cache</th>
           <th scope="col">Result</th>
         </tr>
       </thead>
@@ -379,23 +380,24 @@ function CacheTable({ rows, open, onToggle }: { rows: CacheRow[]; open: string |
                 <td className="q-cell">
                   <ExpandButton id={row.id} open={isOpen} onToggle={onToggle}>
                     <span className="q-text">{row.id}</span>
+                    <span className="q-id">
+                      {row.kind === 'summarized' ? 'After summary' : 'Chat'} · {row.on.turns.length} turns
+                    </span>
                   </ExpandButton>
                 </td>
-                <td><span className="pill pill-neutral">{row.kind === 'summarized' ? 'After summary' : 'Chat'}</span></td>
-                <td className="num">{formatValue(row.off.ttft_any_ms, 'ms')}</td>
-                <td className="num">{formatValue(row.on.ttft_any_ms, 'ms')}</td>
-                <td className="num">{formatValue(row.off.cost_usd, 'usd')}</td>
-                <td className="num">{formatValue(row.on.cost_usd, 'usd')}</td>
-                <td className="num">{formatValue(row.on.cached_tokens, 'int')}</td>
+                <td className="num"><Pair off={row.off.ttft_any_ms} on={row.on.ttft_any_ms} format="ms" /></td>
+                <td className="num"><Pair off={row.off.cost_usd} on={row.on.cost_usd} format="usd" /></td>
+                <td className="num right">
+                  {formatValue(row.saved_usd, 'usd')}
+                  {row.saved_pct != null ? <span className="muted"> ({formatValue(row.saved_pct, 'pct')})</span> : null}
+                </td>
+                <td className="num right">{formatValue(row.on.cached_tokens, 'int')}</td>
                 <td><Check ok={!row.failing} label={row.failing ? 'Miss' : 'Ok'} /></td>
               </tr>
               {isOpen ? (
                 <tr className="detail-row" id={`case-${row.id}`}>
-                  <td colSpan={8}>
-                    <div className="detail-grid">
-                      <CacheArmDetail title="Cache off" arm={row.off} />
-                      <CacheArmDetail title="Cache on" arm={row.on} />
-                    </div>
+                  <td colSpan={6}>
+                    <CacheDetail row={row} />
                   </td>
                 </tr>
               ) : null}
@@ -407,43 +409,88 @@ function CacheTable({ rows, open, onToggle }: { rows: CacheRow[]; open: string |
   );
 }
 
-function CacheArmDetail({ title, arm }: { title: string; arm: CacheArm }) {
+function Pair({ off, on, format }: { off: number | null | undefined; on: number | null | undefined; format: 'ms' | 'usd' }) {
+  const better = off != null && on != null && on < off;
   return (
-    <div>
-      <h3 className="detail-title">{title}</h3>
-      {arm.error ? <p className="status-banner error">{arm.error}</p> : null}
-      <p className="muted">
-        {arm.calls} calls
-        {arm.providers.length ? ` · ${arm.providers.join(', ')}` : ''}
-        {` · hit ${formatValue(arm.cache_hit_rate, 'pct')}`}
+    <span className="pair">
+      <span className="muted">{formatValue(off, format)}</span>
+      <span className="pair-arrow" aria-hidden="true">→</span>
+      <span className={better ? 'pair-better' : undefined}>{formatValue(on, format)}</span>
+    </span>
+  );
+}
+
+function armNote(name: string, arm: CacheArm): string {
+  const parts = [`${name}: ${arm.calls} model calls`, `hit rate ${formatValue(arm.cache_hit_rate, 'pct')}`];
+  if (arm.providers.length) parts.push(arm.providers.join(', '));
+  return parts.join(' · ');
+}
+
+function CacheDetail({ row }: { row: CacheRow }) {
+  const errors = [row.off.error, row.on.error].filter(Boolean);
+  return (
+    <div className="cache-detail">
+      <p className="detail-note">
+        {armNote('Cache off', row.off)}
+        <br />
+        {armNote('Cache on', row.on)}
       </p>
-      <ol className="attempts">
-        {arm.turns.map((turn, index) => (
-          <li key={index}>
-            <span className="attempt-head">
-              <span className="rank">{index + 1}</span>
-              <span className="q-text">{turn.message}</span>
-              <span className="muted">{formatValue(turn.e2e_ms, 'ms')}</span>
-            </span>
-            {turn.error ? <span className="muted">{turn.error}</span> : null}
-            {turn.calls.map((call, callIndex) => (
-              <code className="calls" key={callIndex}>
-                {[
-                  `ttft ${formatValue(call.ttft_any_ms, 'ms')}`,
-                  `text ${formatValue(call.ttft_text_ms, 'ms')}`,
-                  `prompt ${formatValue(call.prompt_tokens, 'int')}`,
-                  `read ${formatValue(call.cached_tokens, 'int')}`,
-                  `write ${formatValue(call.cache_write_tokens, 'int')}`,
-                  `cost ${formatValue(call.cost_usd, 'usd')}`,
-                  call.provider ?? '',
-                  call.cost_error ?? '',
-                ].filter(Boolean).join(' · ')}
-              </code>
-            ))}
-          </li>
-        ))}
-      </ol>
+      {errors.length ? <p className="detail-note warn-text">{errors.join('; ')}</p> : null}
+      <table className="cache-turns">
+        <thead>
+          <tr>
+            <th scope="col">Cache</th>
+            <th scope="col" className="right">Calls</th>
+            <th scope="col" className="right">First token</th>
+            <th scope="col" className="right">Reply text</th>
+            <th scope="col" className="right">Turn time</th>
+            <th scope="col" className="right">Prompt</th>
+            <th scope="col" className="right">Read</th>
+            <th scope="col" className="right">Written</th>
+            <th scope="col" className="right">Cost</th>
+          </tr>
+        </thead>
+        {row.on.turns.map((onTurn, index) => {
+          const offTurn = row.off.turns[index];
+          return (
+            <tbody key={index}>
+              <tr className="cache-turn-head">
+                <th scope="rowgroup" colSpan={9}>
+                  <span className="rank">{index + 1}</span>
+                  <span>{onTurn.message}</span>
+                </th>
+              </tr>
+              {offTurn ? <CacheTurnRow label="Off" turn={offTurn} /> : null}
+              <CacheTurnRow label="On" turn={onTurn} />
+            </tbody>
+          );
+        })}
+      </table>
     </div>
+  );
+}
+
+function CacheTurnRow({ label, turn }: { label: string; turn: CacheTurn }) {
+  if (turn.error) {
+    return (
+      <tr>
+        <td>{label}</td>
+        <td colSpan={8} className="warn-text">Turn failed: {turn.error.slice(0, 160)}</td>
+      </tr>
+    );
+  }
+  return (
+    <tr>
+      <td>{label}</td>
+      <td className="num right">{turn.calls.length}</td>
+      <td className="num right">{formatValue(turn.ttft_any_ms, 'ms')}</td>
+      <td className="num right">{formatValue(turn.ttft_text_ms, 'ms')}</td>
+      <td className="num right">{formatValue(turn.e2e_ms, 'ms')}</td>
+      <td className="num right">{formatValue(turn.prompt_tokens, 'int')}</td>
+      <td className="num right">{formatValue(turn.cached_tokens, 'int')}</td>
+      <td className="num right">{formatValue(turn.cache_write_tokens, 'int')}</td>
+      <td className="num right">{formatValue(turn.cost_usd, 'usd')}</td>
+    </tr>
   );
 }
 
