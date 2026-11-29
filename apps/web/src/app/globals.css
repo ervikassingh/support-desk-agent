@@ -767,6 +767,9 @@ button.btn svg {
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .status-banner.ok {
@@ -1158,10 +1161,13 @@ button.btn svg {
 
 .run-view {
   padding: 1.15rem;
+  min-width: 0;
 }
 
 .run-view .status-banner {
   margin: 1rem 0 0;
+  max-height: 12rem;
+  overflow-y: auto;
 }
 
 .run-view-head {
