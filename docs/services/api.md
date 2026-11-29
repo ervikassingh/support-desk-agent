@@ -16,7 +16,7 @@ Code: `apps/api/src/`. `threads/`, `chat/`, `approvals/`, `documents/`, and `eva
 | GET | `/threads`, `/threads/:threadId` | agent `GET /threads`, `/threads/{id}` | Saved chats; detail includes messages and approvals |
 | POST | `/documents` | rag reserve, disk, Redis | Multipart `file` (≤ 20 MB) or JSON `{url}`, exactly one |
 | GET | `/documents`, `/documents/:id` | rag | Mapped to camelCase |
-| GET | `/evals/:suite/runs`, `/evals/:suite/runs/:id` | rag or agent `GET /evals/jobs` | `suite` is `rag`, `agent_tools`, or `agent_safety`. `rag` goes to rag, the others to the agent |
+| GET | `/evals/:suite/runs`, `/evals/:suite/runs/:id` | rag or agent `GET /evals/jobs` | `suite` is `rag`, `agent_tools`, `agent_safety`, or `agent_cache`. `rag` goes to rag, the others to the agent |
 | POST | `/evals/:suite/runs` | rag or agent `POST /evals/jobs` | Starts a run. Returns 202 |
 | GET | `/customers`, `/customers/:customerId` | support_data database | List is id, name, and email. Detail matches `get_customer`. 404 if missing. No auth |
 | GET | `/orders` | support_data database | Every order, with customer name and refund flag. No auth |

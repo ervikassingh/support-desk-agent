@@ -1,13 +1,23 @@
 # Shipping
 
+Effective February 1, 2026. Delivery times are counted in business days, Monday to Friday, excluding US federal holidays.
+
+## Destinations
+
+We ship to all 50 US states, Puerto Rico, and APO/FPO military addresses. We do not ship to other countries, including Canada and Mexico.
+
 ## Standard
 
-Standard shipping takes 5 to 7 business days.
+Standard shipping takes 5 to 7 business days after the order ships and costs $5.99. Orders placed before 2 p.m. Eastern on a business day ship the same day; later orders ship the next business day.
 
 ## Express
 
-Express shipping takes 2 business days and is unavailable for P.O. boxes.
+Express shipping takes 2 business days and costs $14.99. It is unavailable for P.O. boxes and APO/FPO addresses. Express orders placed before 12 p.m. Eastern ship the same day.
 
 ## Free shipping
 
-Orders over $50 ship free with standard shipping.
+Orders over $50 ship free with standard shipping. The $50 threshold is checked after discount codes are applied and before tax. Express shipping is never free.
+
+## Lost packages
+
+A package is treated as lost when its tracking has not updated for 10 business days. Report it within 30 days of the expected delivery date and we will reship the order or refund it in full, including shipping.

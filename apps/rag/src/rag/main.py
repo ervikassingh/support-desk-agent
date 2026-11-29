@@ -43,8 +43,7 @@ def configure_langsmith() -> None:
 
 
 class ReserveRequest(BaseModel):
-    source_key: str = Field(alias="sourceKey")
-    filename: str
+    filename: str | None = None
     source_uri: str | None = Field(default=None, alias="sourceUri")
 
     model_config = {"populate_by_name": True}
@@ -144,7 +143,6 @@ async def reserve(body: ReserveRequest) -> dict[str, Any]:
 
     try:
         return await reserve_document(
-            source_key=body.source_key,
             filename=body.filename,
             source_uri=body.source_uri,
         )

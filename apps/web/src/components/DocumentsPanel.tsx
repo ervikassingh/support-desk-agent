@@ -4,8 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 
 type DocumentRow = {
   id: string;
-  sourceKey: string;
-  version: number;
+  uploadedAt: string;
   filename: string;
   sourceType: string | null;
   title: string | null;
@@ -161,9 +160,9 @@ export function DocumentsPanel() {
                 <div>
                   <h2>{row.title || row.filename}</h2>
                   <p className="doc-meta">
-                    v{row.version}
+                    Uploaded {formatUploaded(row.uploadedAt)}
                     {row.sourceType ? ` · ${row.sourceType}` : ''} · {row.chunkCount} chunks ·{' '}
-                    {row.sourceKey}
+                    {row.filename}
                   </p>
                   {row.error ? <p className="doc-error">{row.error}</p> : null}
                 </div>
@@ -178,6 +177,10 @@ export function DocumentsPanel() {
       </section>
     </>
   );
+}
+
+function formatUploaded(value: string): string {
+  return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 function fileForm(file: File): FormData {

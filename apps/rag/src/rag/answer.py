@@ -9,20 +9,29 @@ from typing import Any
 import httpx
 from langsmith import traceable
 
+from rag.billing import record_cost
 from rag.retrieve import retrieve
 from rag.settings import get_settings
 
 _SYSTEM = """You answer support-policy questions using only the context below.
 If the context does not contain the answer, say you don't know. Do not guess.
+Each block shows when its document was uploaded. If blocks disagree, answer from the most
+recently uploaded one and add one short sentence saying an older document says otherwise.
+Do not repeat the older details.
 Cite the context blocks you used as [n].
 
 {context}
 """
 
 
+def uploaded_label(value: str | None) -> str:
+    """ISO UTC timestamp as 'YYYY-MM-DD HH:MM UTC'."""
+    return f"{value[:16].replace('T', ' ')} UTC" if value else "unknown"
+
+
 def context_block(index: int, document: dict[str, Any]) -> str:
     meta = (
-        f"metadata: version={document.get('version')} "
+        f"metadata: uploaded={uploaded_label(document.get('uploaded_at'))} "
         f"pages={document.get('page_start')}-{document.get('page_end')} "
         f"source={document.get('source_uri') or document.get('title')} "
         f"type={document.get('source_type')}"
@@ -31,43 +40,19 @@ def context_block(index: int, document: dict[str, Any]) -> str:
     return f"[{index}] {body}\n{meta}"
 
 
-def _rates(prompt_tokens: int, completion_tokens: int) -> tuple[float | None, str | None]:
-    settings = get_settings()
-    if (
-        settings.chat_input_usd_per_million is None
-        or settings.chat_output_usd_per_million is None
-    ):
-        return None, None
-    cost = (
-        prompt_tokens * settings.chat_input_usd_per_million
-        + completion_tokens * settings.chat_output_usd_per_million
-    ) / 1_000_000
-    return cost, "env_rates"
-
-
-def _combine_usage(embedding: dict[str, Any], chat: dict[str, Any]) -> dict[str, Any]:
-    prompt = int(chat.get("prompt_tokens") or 0)
-    completion = int(chat.get("completion_tokens") or 0)
-    embed_tokens = int(embedding.get("prompt_tokens") or 0)
-    if chat.get("cost_usd") is not None and embedding.get("cost_usd") is not None:
-        cost = float(chat["cost_usd"]) + float(embedding["cost_usd"])
-        source = "provider"
-    else:
-        estimated, source = _rates(prompt, completion)
-        embed_cost = embedding.get("cost_usd")
-        if estimated is not None and embed_cost is not None:
-            cost = estimated + float(embed_cost)
-        elif estimated is not None and embed_tokens == 0:
-            cost = estimated
-        else:
-            cost = None
-            source = None
+def _combine_usage(embedding: dict[str, Any], chat: dict[str, Any] | None) -> dict[str, Any]:
+    """OpenRouter-billed cost of the query embedding plus the answer, when there was one."""
+    chat = chat or {}
+    costs = [embedding.get("cost_usd")]
+    if chat.get("called"):
+        costs.append(chat.get("cost_usd"))
+    known = [float(cost) for cost in costs if cost is not None]
     return {
-        "prompt_tokens": prompt,
-        "completion_tokens": completion,
-        "embedding_tokens": embed_tokens,
-        "cost_usd": cost,
-        "cost_source": source,
+        "prompt_tokens": int(chat.get("prompt_tokens") or 0),
+        "completion_tokens": int(chat.get("completion_tokens") or 0),
+        "embedding_tokens": int(embedding.get("prompt_tokens") or 0),
+        "cost_usd": round(sum(known), 6) if known else None,
+        "cost_missing": len(costs) - len(known),
     }
 
 
@@ -82,7 +67,7 @@ async def answer_events(question: str, top_k: int = 5) -> AsyncIterator[dict[str
             "answer": "I don't have a policy document that covers that.",
             "citations": [],
             "refused": True,
-            "usage": _combine_usage(found.get("usage") or {}, {}),
+            "usage": _combine_usage(found.get("usage") or {}, None),
         }
         return
 
@@ -102,7 +87,9 @@ async def answer_events(question: str, top_k: int = 5) -> AsyncIterator[dict[str
     }
     url = f"{settings.openrouter_base_url.rstrip('/')}/chat/completions"
     parts: list[str] = []
-    chat_usage: dict[str, Any] = {}
+    chat_usage: dict[str, Any] = {"called": True}
+    generation_id: str | None = None
+    provider: str | None = None
     async with httpx.AsyncClient(timeout=120.0) as client:
         async with client.stream(
             "POST",
@@ -120,14 +107,15 @@ async def answer_events(question: str, top_k: int = 5) -> AsyncIterator[dict[str
                 if data == "[DONE]":
                     break
                 event = json.loads(data)
+                generation_id = event.get("id") or generation_id
+                provider = event.get("provider") or provider
                 usage = event.get("usage")
                 if usage:
-                    chat_usage = {
-                        "prompt_tokens": usage.get("prompt_tokens") or 0,
-                        "completion_tokens": usage.get("completion_tokens") or 0,
-                        "cost_usd": usage.get("cost"),
-                        "cost_source": "provider" if usage.get("cost") is not None else None,
-                    }
+                    chat_usage.update(
+                        prompt_tokens=usage.get("prompt_tokens") or 0,
+                        completion_tokens=usage.get("completion_tokens") or 0,
+                        cost_usd=usage.get("cost"),
+                    )
                 choices = event.get("choices") or []
                 if not choices:
                     continue
@@ -136,6 +124,7 @@ async def answer_events(question: str, top_k: int = 5) -> AsyncIterator[dict[str
                     parts.append(delta)
                     yield {"type": "token", "text": delta}
 
+    record_cost("answer", chat_usage.get("cost_usd"), generation_id, provider)
     answer = "".join(parts).strip()
     yield {
         "type": "done",

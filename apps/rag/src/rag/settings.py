@@ -26,8 +26,8 @@ class Settings(BaseSettings):
 
     openrouter_api_key: str | None = None
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    main_model: str = "anthropic/claude-haiku-4.5"
-    judge_model: str = "openai/gpt-4.1"
+    main_model: str = "anthropic/claude-sonnet-5.5"
+    judge_model: str = "openai/gpt-6.2-sol"
     embedding_model: str = "openai/text-embedding-3-small"
     embedding_dim: int = 1536
 
@@ -35,10 +35,6 @@ class Settings(BaseSettings):
     chunk_overlap: int = 100
     candidate_k: int = 50
     rrf_k: int = 60
-
-    chat_input_usd_per_million: float | None = None
-    chat_output_usd_per_million: float | None = None
-    embedding_usd_per_million: float | None = None
 
     langsmith_api_key: str | None = None
     langsmith_project: str = "support-rag"

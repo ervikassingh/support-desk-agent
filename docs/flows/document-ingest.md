@@ -13,7 +13,7 @@ sequenceDiagram
   participant P as Postgres
   W->>A: POST /documents (file or {url})
   A->>R: POST /documents/reserve
-  R->>P: insert next version, status queued
+  R->>P: insert row with uploaded_at, status queued
   R-->>A: row + storage_path
   opt file upload
     A->>D: write bytes to storage_path
@@ -36,5 +36,5 @@ sequenceDiagram
 
 - rag owns the document rows and storage layout; api only writes the bytes to the path rag reserved. They must share the `data/uploads` directory.
 - The job id is the document id, so a repeated enqueue is a no-op. Failed jobs retry 3 times with backoff, then the row is marked `failed` with the error.
-- Re-uploading the same file name or URL creates a new version; old versions stay searchable.
-- `poetry run rag-seed --ingest` skips api and Redis and ingests the seed corpus directly.
+- Every upload is a new document saved as `data/uploads/<YYYY-MM-DD_HH-MM-SS>_<name>`. Uploading the same name again keeps both, and both stay searchable; answers prefer the most recent upload when they disagree.
+- `poetry run rag-seed --ingest` skips api and Redis and ingests the seed corpus directly, back-dating each file to its effective date. Files already ingested with the same name and bytes are skipped. Add `--reset` to first drop every document, chunk table, and stored upload.

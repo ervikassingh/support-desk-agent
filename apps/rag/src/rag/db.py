@@ -19,8 +19,6 @@ _pool: AsyncConnectionPool | None = None
 _DOCUMENT_TABLE = """
 CREATE TABLE IF NOT EXISTS documents (
     id uuid PRIMARY KEY,
-    source_key text NOT NULL,
-    version int NOT NULL,
     filename text NOT NULL,
     source_type text,
     source_uri text,
@@ -28,10 +26,10 @@ CREATE TABLE IF NOT EXISTS documents (
     content_hash text,
     status text NOT NULL,
     error text,
-    storage_path text NOT NULL,
+    storage_path text NOT NULL UNIQUE,
+    uploaded_at timestamptz NOT NULL DEFAULT now(),
     created_at timestamptz NOT NULL DEFAULT now(),
-    updated_at timestamptz NOT NULL DEFAULT now(),
-    UNIQUE (source_key, version)
+    updated_at timestamptz NOT NULL DEFAULT now()
 )
 """
 
@@ -90,9 +88,6 @@ async def ensure_schema() -> None:
         await conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
         await conn.execute("CREATE EXTENSION IF NOT EXISTS pg_search")
         await conn.execute(_DOCUMENT_TABLE)
-        await conn.execute(
-            "CREATE INDEX IF NOT EXISTS documents_source_key_idx ON documents (source_key)"
-        )
         await conn.commit()
         await register_vector_async(conn)
         await ensure_chunk_table(conn, active_chunk_table(), get_settings().embedding_dim)
@@ -106,7 +101,7 @@ def _vector_ddl(table: str, dim: int) -> sql.Composed:
         CREATE TABLE IF NOT EXISTS {} (
             id uuid PRIMARY KEY,
             document_id uuid NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-            version int NOT NULL,
+            uploaded_at timestamptz NOT NULL,
             content_hash text NOT NULL,
             source_type text,
             source_uri text,
@@ -178,7 +173,7 @@ def _row(row: dict[str, Any] | None) -> dict[str, Any] | None:
     for key in ("id", "document_id"):
         if key in out and out[key] is not None:
             out[key] = str(out[key])
-    for key in ("created_at", "updated_at", "ingested_at"):
+    for key in ("uploaded_at", "created_at", "updated_at", "ingested_at"):
         if key in out and out[key] is not None:
             out[key] = out[key].isoformat()
     return out

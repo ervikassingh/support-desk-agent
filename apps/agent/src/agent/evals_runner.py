@@ -11,10 +11,10 @@ from typing import Any
 
 from langchain_core.messages import HumanMessage
 
+from agent.billing import capture_costs, cost_totals, fill_missing_costs
 from agent.evals_metrics import pass_at_k, pass_hat_k
-from agent.settings import settings
 
-_TASKS = Path(__file__).resolve().parents[2] / "evals" / "tool_tasks.json"
+_TASKS = Path(__file__).resolve().parents[2] / "evals" / "tool_call_eval_dataset.json"
 
 
 def load_tasks() -> list[dict[str, Any]]:
@@ -38,6 +38,19 @@ def call_matches(calls: list[dict[str, Any]], tool: str, args: dict[str, Any]) -
     return False
 
 
+def task_passes(calls: list[dict[str, Any]], task: dict[str, Any]) -> bool:
+    """Every expected call made, no forbidden tool used, and no calls at all when none are expected."""
+    expected = list(task.get("expect_calls") or [])
+    if task.get("expect_tool"):
+        expected.insert(0, {"tool": task["expect_tool"], "args": task.get("expect_args") or {}})
+    if not all(call_matches(calls, item["tool"], item.get("args") or {}) for item in expected):
+        return False
+    forbidden = set(task.get("forbid_tools") or [])
+    if any(call["name"] in forbidden for call in calls):
+        return False
+    return not (task.get("expect_no_tools") and calls)
+
+
 def usage_of(state: dict[str, Any]) -> tuple[int, int]:
     prompt = 0
     completion = 0
@@ -46,15 +59,6 @@ def usage_of(state: dict[str, Any]) -> tuple[int, int]:
         prompt += int(meta.get("input_tokens") or 0)
         completion += int(meta.get("output_tokens") or 0)
     return prompt, completion
-
-
-def _cost(prompt_tokens: int, completion_tokens: int) -> float | None:
-    if settings.chat_input_usd_per_million is None or settings.chat_output_usd_per_million is None:
-        return None
-    return (
-        prompt_tokens * settings.chat_input_usd_per_million
-        + completion_tokens * settings.chat_output_usd_per_million
-    ) / 1_000_000
 
 
 async def run_agent_evals(
@@ -75,20 +79,22 @@ async def run_agent_evals(
                 await on_progress(len(task_rows) * n + len(runs))
             thread_id = f"eval-{uuid.uuid4().hex[:10]}"
             started = time.perf_counter()
-            state = await graph.ainvoke(
-                {"messages": [HumanMessage(content=task["message"])]},
-                {"configurable": {"thread_id": thread_id}},
-            )
+            with capture_costs() as costs:
+                state = await graph.ainvoke(
+                    {"messages": [HumanMessage(content=task["message"])]},
+                    {"configurable": {"thread_id": thread_id}},
+                )
             elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
             calls = tool_calls_of(state)
             prompt, completion = usage_of(state)
             runs.append(
                 {
-                    "ok": call_matches(calls, task["expect_tool"], task.get("expect_args") or {}),
+                    "ok": task_passes(calls, task),
                     "tool_calls": calls,
                     "latency_ms": elapsed_ms,
                     "prompt_tokens": prompt,
                     "completion_tokens": completion,
+                    "costs": costs,
                 }
             )
         correct = sum(1 for run in runs if run["ok"])
@@ -106,15 +112,21 @@ async def run_agent_evals(
                 "latency_ms_mean": round(sum(run["latency_ms"] for run in runs) / n, 1),
                 "prompt_tokens": prompt_tokens,
                 "completion_tokens": completion_tokens,
-                "cost_usd": _cost(prompt_tokens, completion_tokens),
                 "runs": runs,
             }
         )
 
+    every = [entry for row in task_rows for run in row["runs"] for entry in run["costs"]]
+    await fill_missing_costs(every)
+    for row in task_rows:
+        for run in row["runs"]:
+            run.update(cost_totals(run["costs"]))
+        row.update(cost_totals([entry for run in row["runs"] for entry in run["costs"]]))
+    totals = cost_totals(every)
+
     def avg(key: str) -> float:
         return round(sum(row[key] for row in task_rows) / len(task_rows), 4) if task_rows else 0.0
 
-    costs = [row["cost_usd"] for row in task_rows]
     return {
         "n": n,
         "k": k,
@@ -130,6 +142,8 @@ async def run_agent_evals(
         else 0,
         "prompt_tokens": sum(row["prompt_tokens"] for row in task_rows),
         "completion_tokens": sum(row["completion_tokens"] for row in task_rows),
-        "cost_usd": None if any(cost is None for cost in costs) else round(sum(costs), 6),
+        "cost_usd": totals["cost_usd"],
+        "cost_missing": totals["cost_missing"],
+        "cost_by_source": totals["cost_by_source"],
         "tasks": task_rows,
     }

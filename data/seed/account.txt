@@ -1,13 +1,19 @@
 # Account
 
+Effective February 1, 2026.
+
 ## Email
 
-Each email address can belong to only one account.
+Each email address can belong to only one account. Changing the email on an account requires confirming the new address within 24 hours.
 
 ## Password reset
 
-A password reset link expires after 30 minutes.
+A password reset link expires after 30 minutes and works only once. After 5 failed sign-in attempts the account is locked for 15 minutes.
 
 ## Closure
 
-Closing an account keeps order history for 7 years.
+Closing an account keeps order history for 7 years. A closed account cannot be reopened; create a new account instead.
+
+## Guest checkout
+
+Guest orders are not linked to an account. Look them up with the order id and the email used at checkout. A guest order can be added to a new account created with the same email within 30 days.

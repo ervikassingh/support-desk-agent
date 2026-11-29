@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from rag.evals.metrics import (
     average_precision_at,
     hit_at,
@@ -35,15 +37,22 @@ def test_relevance_flags_match_title_and_header_once():
     assert relevance_flags(documents, labels, 10) == [1, 0, 0]
 
 
-def test_fusion_and_version_collapse():
+def test_relevance_flags_with_contains_pick_the_current_version():
+    old = {"title": "Refunds", "header_path": "Refunds > Restocking fee", "content": "minus a 15% restocking fee"}
+    new = {"title": "Refunds", "header_path": "Refunds > Restocking fee", "content": "minus a 10%\nrestocking fee"}
+    labels = [{"title": "Refunds", "header_path": "Refunds > Restocking fee", "contains": "minus a 10% restocking fee"}]
+    assert relevance_flags([old, new], labels, 10) == [0, 1]
+
+
+def test_fusion_collapses_identical_text_to_the_latest_upload():
     rows = [
-        {"id": "old", "content_hash": "h", "version": 1},
-        {"id": "new", "content_hash": "h", "version": 2},
-        {"id": "other", "content_hash": "o", "version": 1},
+        {"id": "z-old", "content_hash": "h", "uploaded_at": datetime(2025, 1, 1, tzinfo=timezone.utc)},
+        {"id": "new", "content_hash": "h", "uploaded_at": datetime(2026, 3, 1, tzinfo=timezone.utc)},
+        {"id": "other", "content_hash": "o", "uploaded_at": datetime(2025, 1, 1, tzinfo=timezone.utc)},
     ]
     fused = reciprocal_rank_fusion(
-        canonicalize(rows, [["old", "other"], ["new"]]),
+        canonicalize(rows, [["z-old", "other"], ["new"]]),
         k=60,
     )
     assert fused[0][0] == "new"
-    assert all(item != "old" for item, _score in fused)
+    assert all(item != "z-old" for item, _score in fused)

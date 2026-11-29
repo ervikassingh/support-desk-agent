@@ -16,7 +16,7 @@ from agent.settings import settings
 
 logger = logging.getLogger(__name__)
 
-SUITES = ("agent_tools", "agent_safety")
+SUITES = ("agent_tools", "agent_safety", "agent_cache")
 
 _TABLE = """
 CREATE TABLE IF NOT EXISTS eval_runs (

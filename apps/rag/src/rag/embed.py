@@ -6,6 +6,7 @@ from typing import Any
 
 import httpx
 
+from rag.billing import record_cost
 from rag.settings import get_settings
 
 
@@ -13,16 +14,9 @@ class EmbeddingError(RuntimeError):
     pass
 
 
-def _cost_from_tokens(tokens: int) -> float | None:
-    rate = get_settings().embedding_usd_per_million
-    if rate is None:
-        return None
-    return tokens * rate / 1_000_000
-
-
 async def embed_texts(texts: list[str]) -> tuple[list[list[float]], dict[str, Any]]:
     if not texts:
-        return [], {"prompt_tokens": 0, "cost_usd": 0.0, "cost_source": "provider"}
+        return [], {"prompt_tokens": 0, "cost_usd": 0.0, "generation_id": None}
     settings = get_settings()
     if not settings.openrouter_api_key:
         raise EmbeddingError("OPENROUTER_API_KEY is not set")
@@ -56,11 +50,7 @@ async def embed_texts(texts: list[str]) -> tuple[list[list[float]], dict[str, An
 
     usage = body.get("usage") or {}
     tokens = int(usage.get("prompt_tokens") or usage.get("total_tokens") or 0)
-    reported = usage.get("cost")
-    if reported is not None:
-        cost: float | None = float(reported)
-        source = "provider"
-    else:
-        cost = _cost_from_tokens(tokens)
-        source = "env_rates" if cost is not None else None
-    return vectors, {"prompt_tokens": tokens, "cost_usd": cost, "cost_source": source}
+    cost = None if usage.get("cost") is None else float(usage["cost"])
+    generation_id = body.get("id")
+    record_cost("embedding", cost, generation_id, body.get("provider"))
+    return vectors, {"prompt_tokens": tokens, "cost_usd": cost, "generation_id": generation_id}

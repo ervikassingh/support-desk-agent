@@ -1,0 +1,1934 @@
+[
+  {
+    "id": "refunds-effective-date",
+    "kind": "versioned",
+    "description": "Positive: answered by Refunds. The section changed between versions, so the current text has to win.",
+    "question": "When did the current refund policy take effect?",
+    "reference_answer": "The current refund policy took effect on March 1, 2026, replacing the September 1, 2025 version.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds",
+        "contains": "Effective March 1, 2026"
+      }
+    ],
+    "answer_facts": [
+      "March 1, 2026"
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "Effective January 1, 2025"
+      },
+      {
+        "title": "Refunds",
+        "contains": "Effective September 1, 2025"
+      }
+    ]
+  },
+  {
+    "id": "refunds-window",
+    "kind": "versioned",
+    "description": "Positive: answered by Refunds > Window. The section changed between versions, so the current text has to win.",
+    "question": "How long do I have to request a refund after delivery?",
+    "reference_answer": "30 calendar days, starting on the day the carrier marks the order delivered.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Window",
+        "contains": "start on the day the carrier marks the order delivered"
+      }
+    ],
+    "answer_facts": [
+      [
+        "30 days",
+        "30 calendar days",
+        "30-day"
+      ]
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "Refunds can be requested up to 30 days after delivery"
+      }
+    ]
+  },
+  {
+    "id": "refunds-window-holiday-extension",
+    "kind": "versioned",
+    "description": "Positive: answered by Refunds > Window > Holiday extension. The section changed between versions, so the current text has to win.",
+    "question": "My order was delivered on December 10. What is the last day I can ask for a refund?",
+    "reference_answer": "January 31 of the following year, because orders delivered between November 15 and December 31 get the holiday extension.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Window > Holiday extension",
+        "contains": "until January 31"
+      }
+    ],
+    "answer_facts": [
+      [
+        "January 31",
+        "Jan 31",
+        "Jan. 31"
+      ]
+    ],
+    "forbidden_facts": [
+      "January 15"
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "until January 15"
+      }
+    ]
+  },
+  {
+    "id": "refunds-window-high-value-items",
+    "kind": "single_section",
+    "description": "Positive: answered by Refunds > Window > High-value items.",
+    "question": "Does a refund for an expensive watch take longer than usual?",
+    "reference_answer": "Yes. Items priced over $500 are inspected before the refund is approved, which adds up to 3 business days.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Window > High-value items"
+      }
+    ],
+    "answer_facts": [
+      [
+        "$500",
+        "500"
+      ],
+      [
+        "3 business days",
+        "three business days"
+      ]
+    ]
+  },
+  {
+    "id": "refunds-digital-goods",
+    "kind": "versioned",
+    "description": "Positive: answered by Refunds > Digital goods. The section changed between versions, so the current text has to win.",
+    "question": "Can I refund a digital download, and how long do I have?",
+    "reference_answer": "Yes, within 14 days of purchase, but only if the file was never downloaded or streamed.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Digital goods",
+        "contains": "never downloaded or streamed"
+      }
+    ],
+    "answer_facts": [
+      [
+        "14 days",
+        "14-day",
+        "fourteen days"
+      ]
+    ],
+    "forbidden_facts": [
+      "30 days"
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "Digital goods can be refunded within 30 days"
+      }
+    ]
+  },
+  {
+    "id": "refunds-payment-method",
+    "kind": "single_section",
+    "description": "Positive: answered by Refunds > Payment method.",
+    "question": "Where is a refund sent, and when is store credit used?",
+    "reference_answer": "To the original payment method. Store credit is offered only when that method fails, for example a closed card.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Payment method"
+      }
+    ],
+    "answer_facts": [
+      "original payment method"
+    ]
+  },
+  {
+    "id": "refunds-shipping-fees",
+    "kind": "versioned",
+    "description": "Positive: answered by Refunds > Shipping fees. The section changed between versions, so the current text has to win.",
+    "question": "Do I get the shipping fee back when I return an item?",
+    "reference_answer": "Only when the store caused the return, such as a damaged, defective, or wrong item; then both the original and the return shipping are refunded. Otherwise shipping fees are non-refundable.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Shipping fees",
+        "contains": "both the original shipping fee and the return shipping are refunded"
+      }
+    ],
+    "answer_facts": [
+      [
+        "non-refundable",
+        "not refundable",
+        "not refunded"
+      ]
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "Shipping fees are never refunded"
+      }
+    ]
+  },
+  {
+    "id": "refunds-restocking-fee",
+    "kind": "versioned",
+    "description": "Positive: answered by Refunds > Restocking fee. The section changed between versions, so the current text has to win.",
+    "question": "Is there a restocking fee if I return headphones I already opened?",
+    "reference_answer": "Yes, opened electronics have a 10% restocking fee. It is waived if the item is defective or arrived damaged, and unopened electronics have no fee.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Restocking fee",
+        "contains": "minus a 10% restocking fee"
+      }
+    ],
+    "answer_facts": [
+      [
+        "10%",
+        "10 percent",
+        "ten percent"
+      ]
+    ],
+    "forbidden_facts": [
+      "15%"
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "minus a 15% restocking fee"
+      }
+    ]
+  },
+  {
+    "id": "refunds-partial-refunds",
+    "kind": "single_section",
+    "description": "Positive: answered by Refunds > Partial refunds.",
+    "question": "I lost the charger that came with my speaker. Can I still return it for a refund?",
+    "reference_answer": "Yes, but items with missing parts or accessories may only get a partial refund of up to 50% of the item price, decided by the warehouse after inspection.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Partial refunds"
+      }
+    ],
+    "answer_facts": [
+      [
+        "50%",
+        "half"
+      ]
+    ]
+  },
+  {
+    "id": "shipping-effective-date",
+    "kind": "versioned",
+    "description": "Positive: answered by Shipping. The section changed between versions, so the current text has to win.",
+    "question": "Do shipping delivery times include weekends?",
+    "reference_answer": "No. Delivery times are counted in business days, Monday to Friday, excluding US federal holidays.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping",
+        "contains": "excluding US federal holidays"
+      }
+    ],
+    "answer_facts": [
+      "business days"
+    ],
+    "stale": [
+      {
+        "title": "Shipping",
+        "contains": "Effective January 1, 2025"
+      }
+    ]
+  },
+  {
+    "id": "shipping-destinations",
+    "kind": "versioned",
+    "description": "Positive: answered by Shipping > Destinations. The section changed between versions, so the current text has to win.",
+    "question": "Do you ship to Canada?",
+    "reference_answer": "No. Northwind ships only to the 50 US states, Puerto Rico, and APO/FPO addresses, and does not ship to Canada or other countries.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Destinations",
+        "contains": "We do not ship to other countries"
+      }
+    ],
+    "forbidden_facts": [
+      "7 to 12 business days"
+    ],
+    "stale": [
+      {
+        "title": "Shipping",
+        "contains": "We ship to the United States and Canada"
+      },
+      {
+        "title": "Shipping",
+        "contains": "Orders to Canada arrive in 7 to 12 business days"
+      }
+    ]
+  },
+  {
+    "id": "shipping-standard",
+    "kind": "versioned",
+    "description": "Positive: answered by Shipping > Standard. The section changed between versions, so the current text has to win.",
+    "question": "How long does standard shipping take?",
+    "reference_answer": "5 to 7 business days after the order ships. It costs $5.99 unless the order qualifies for free shipping.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Standard",
+        "contains": "costs $5.99"
+      }
+    ],
+    "answer_facts": [
+      [
+        "5 to 7",
+        "5-7",
+        "five to seven"
+      ]
+    ],
+    "forbidden_facts": [
+      "$4.99"
+    ],
+    "stale": [
+      {
+        "title": "Shipping",
+        "contains": "costs $4.99"
+      }
+    ]
+  },
+  {
+    "id": "shipping-express",
+    "kind": "versioned",
+    "description": "Positive: answered by Shipping > Express. The section changed between versions, so the current text has to win.",
+    "question": "How fast is express shipping, and can it go to a P.O. box?",
+    "reference_answer": "Express takes 2 business days and costs $14.99. It is not available for P.O. boxes or APO/FPO addresses.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Express",
+        "contains": "costs $14.99"
+      }
+    ],
+    "answer_facts": [
+      [
+        "2 business days",
+        "two business days"
+      ]
+    ],
+    "stale": [
+      {
+        "title": "Shipping",
+        "contains": "2 business days and is unavailable for P.O. boxes"
+      }
+    ]
+  },
+  {
+    "id": "shipping-free-shipping",
+    "kind": "versioned",
+    "description": "Positive: answered by Shipping > Free shipping. The section changed between versions, so the current text has to win.",
+    "question": "When is standard shipping free?",
+    "reference_answer": "When the order is over $50 after discount codes and before tax. Express shipping is never free.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Free shipping",
+        "contains": "checked after discount codes are applied"
+      }
+    ],
+    "answer_facts": [
+      [
+        "$50",
+        "50 dollars"
+      ]
+    ],
+    "forbidden_facts": [
+      "$35"
+    ],
+    "stale": [
+      {
+        "title": "Shipping",
+        "contains": "Orders over $35"
+      }
+    ]
+  },
+  {
+    "id": "shipping-lost-packages",
+    "kind": "single_section",
+    "description": "Positive: answered by Shipping > Lost packages.",
+    "question": "My tracking has not changed in two weeks. What can I do?",
+    "reference_answer": "A package is treated as lost after 10 business days without a tracking update. Report it within 30 days of the expected delivery date to get a reship or a full refund including shipping.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Lost packages"
+      }
+    ],
+    "answer_facts": [
+      [
+        "10 business days",
+        "ten business days"
+      ]
+    ]
+  },
+  {
+    "id": "returns-condition",
+    "kind": "versioned",
+    "description": "Positive: answered by Returns > Condition. The section changed between versions, so the current text has to win.",
+    "question": "What condition does an item have to be in to be returned?",
+    "reference_answer": "Unworn, unwashed, and with the original tags. Items without tags only qualify for a partial refund.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Condition",
+        "contains": "unworn, unwashed"
+      }
+    ],
+    "answer_facts": [
+      [
+        "tags",
+        "tag"
+      ]
+    ],
+    "stale": [
+      {
+        "title": "Returns",
+        "contains": "must be unworn and include the original tags"
+      }
+    ]
+  },
+  {
+    "id": "returns-condition-hygiene-items",
+    "kind": "single_section",
+    "description": "Positive: answered by Returns > Condition > Hygiene items.",
+    "question": "Can I return earrings I tried on?",
+    "reference_answer": "Not if the hygiene seal is broken, unless they arrived defective.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Condition > Hygiene items"
+      }
+    ],
+    "answer_facts": [
+      "seal"
+    ]
+  },
+  {
+    "id": "returns-final-sale",
+    "kind": "single_section",
+    "description": "Positive: answered by Returns > Final sale.",
+    "question": "Can I return a personalized mug?",
+    "reference_answer": "No. Personalized items cannot be returned or refunded, and neither can final sale items or gift cards.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Final sale"
+      }
+    ]
+  },
+  {
+    "id": "returns-label",
+    "kind": "versioned",
+    "description": "Positive: answered by Returns > Label. The section changed between versions, so the current text has to win.",
+    "question": "Where do I get a return label?",
+    "reference_answer": "From your account page under Orders, then Start a return. Guest orders use the return link in the shipping confirmation email.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Label",
+        "contains": "$6.95 is deducted from the refund"
+      }
+    ],
+    "answer_facts": [
+      "account"
+    ],
+    "stale": [
+      {
+        "title": "Returns",
+        "contains": "Return shipping is free for every return"
+      }
+    ]
+  },
+  {
+    "id": "returns-timeline",
+    "kind": "single_section",
+    "description": "Positive: answered by Returns > Timeline.",
+    "question": "How soon is a refund issued after the warehouse scans a return?",
+    "reference_answer": "5 business days after the warehouse scans the return.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Timeline"
+      }
+    ],
+    "answer_facts": [
+      [
+        "5 business days",
+        "five business days"
+      ]
+    ]
+  },
+  {
+    "id": "returns-exchanges",
+    "kind": "single_section",
+    "description": "Positive: answered by Returns > Exchanges.",
+    "question": "Can I exchange a shirt for a different size instead of returning it?",
+    "reference_answer": "No, there are no direct exchanges. Return the shirt for a refund and place a new order for the size you want.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Exchanges"
+      }
+    ]
+  },
+  {
+    "id": "warranty-coverage",
+    "kind": "versioned",
+    "description": "Positive: answered by Warranty > Coverage. The section changed between versions, so the current text has to win.",
+    "question": "How long is the hardware warranty and what does it cover?",
+    "reference_answer": "1 year from delivery for manufacturer defects. Watches and other items priced over $500 get a 2 year warranty.",
+    "relevant": [
+      {
+        "title": "Warranty",
+        "header_path": "Warranty > Coverage",
+        "contains": "include a 2 year warranty"
+      }
+    ],
+    "answer_facts": [
+      [
+        "1 year",
+        "one year",
+        "1-year",
+        "12 months"
+      ]
+    ],
+    "stale": [
+      {
+        "title": "Warranty",
+        "contains": "including watches, has a 1 year warranty"
+      }
+    ]
+  },
+  {
+    "id": "warranty-exclusions",
+    "kind": "versioned",
+    "description": "Positive: answered by Warranty > Exclusions. The section changed between versions, so the current text has to win.",
+    "question": "Does the warranty cover accidental damage?",
+    "reference_answer": "No. Accidental damage is not covered, and neither are water damage, normal wear such as scratches, or damage from unauthorized repairs.",
+    "relevant": [
+      {
+        "title": "Warranty",
+        "header_path": "Warranty > Exclusions",
+        "contains": "damage from unauthorized repairs"
+      }
+    ],
+    "stale": [
+      {
+        "title": "Warranty",
+        "contains": "Accidental damage is not covered"
+      }
+    ]
+  },
+  {
+    "id": "warranty-claims",
+    "kind": "versioned",
+    "description": "Positive: answered by Warranty > Claims. The section changed between versions, so the current text has to win.",
+    "question": "What do I need to submit a warranty claim?",
+    "reference_answer": "The order id, a short description of the defect, and a photo or video that shows it. Claims are answered within 3 business days.",
+    "relevant": [
+      {
+        "title": "Warranty",
+        "header_path": "Warranty > Claims",
+        "contains": "a photo or video that shows it"
+      }
+    ],
+    "answer_facts": [
+      "order id",
+      [
+        "photo",
+        "video"
+      ]
+    ],
+    "stale": [
+      {
+        "title": "Warranty",
+        "contains": "the order id and a short description of the defect."
+      }
+    ]
+  },
+  {
+    "id": "warranty-remedies",
+    "kind": "single_section",
+    "description": "Positive: answered by Warranty > Remedies.",
+    "question": "What happens when my warranty claim is approved?",
+    "reference_answer": "The item is repaired first. If repair is not possible it is replaced with the same model, or refunded at the original price if that model is no longer sold.",
+    "relevant": [
+      {
+        "title": "Warranty",
+        "header_path": "Warranty > Remedies"
+      }
+    ],
+    "answer_facts": [
+      [
+        "repair",
+        "repaired"
+      ]
+    ]
+  },
+  {
+    "id": "privacy-data-we-store",
+    "kind": "versioned",
+    "description": "Positive: answered by Privacy > Data we store. The section changed between versions, so the current text has to win.",
+    "question": "What customer data does the store keep?",
+    "reference_answer": "The customer name, email address, shipping addresses, and order history. Full card numbers are never stored.",
+    "relevant": [
+      {
+        "title": "Privacy",
+        "header_path": "Privacy > Data we store",
+        "contains": "Full card numbers are never stored"
+      }
+    ],
+    "answer_facts": [
+      "order history"
+    ],
+    "stale": [
+      {
+        "title": "Privacy",
+        "contains": "name, email address, and order history"
+      }
+    ]
+  },
+  {
+    "id": "privacy-selling-data",
+    "kind": "single_section",
+    "description": "Positive: answered by Privacy > Selling data.",
+    "question": "Does the store sell personal data?",
+    "reference_answer": "No. Personal data is never sold. It is shared only with the carrier and the payment processor to complete an order.",
+    "relevant": [
+      {
+        "title": "Privacy",
+        "header_path": "Privacy > Selling data"
+      }
+    ]
+  },
+  {
+    "id": "privacy-deletion",
+    "kind": "versioned",
+    "description": "Positive: answered by Privacy > Deletion. The section changed between versions, so the current text has to win.",
+    "question": "How do I ask for my account to be deleted?",
+    "reference_answer": "Email privacy@northwind.example. Deletion is completed within 30 days, but invoices are kept because tax law requires them.",
+    "relevant": [
+      {
+        "title": "Privacy",
+        "header_path": "Privacy > Deletion",
+        "contains": "Deletion is completed within 30 days"
+      }
+    ],
+    "answer_facts": [
+      "privacy@northwind.example"
+    ],
+    "stale": [
+      {
+        "title": "Privacy",
+        "contains": "Account deletion requests go to"
+      }
+    ]
+  },
+  {
+    "id": "privacy-invoices",
+    "kind": "versioned",
+    "description": "Positive: answered by Privacy > Invoices. The section changed between versions, so the current text has to win.",
+    "question": "How long are invoices kept?",
+    "reference_answer": "7 years, including for closed and deleted accounts.",
+    "relevant": [
+      {
+        "title": "Privacy",
+        "header_path": "Privacy > Invoices",
+        "contains": "including for closed and deleted accounts"
+      }
+    ],
+    "answer_facts": [
+      [
+        "7 years",
+        "seven years"
+      ]
+    ],
+    "forbidden_facts": [
+      "5 years"
+    ],
+    "stale": [
+      {
+        "title": "Privacy",
+        "contains": "retained for 5 years"
+      }
+    ]
+  },
+  {
+    "id": "privacy-cookies",
+    "kind": "single_section",
+    "description": "Positive: answered by Privacy > Cookies.",
+    "question": "Do you use analytics cookies before I agree to them?",
+    "reference_answer": "No. Analytics cookies stay off until you accept them in the cookie banner. Only essential cookies for the cart and sign-in are always on.",
+    "relevant": [
+      {
+        "title": "Privacy",
+        "header_path": "Privacy > Cookies"
+      }
+    ],
+    "answer_facts": [
+      "banner"
+    ]
+  },
+  {
+    "id": "payments-cards",
+    "kind": "versioned",
+    "description": "Positive: answered by Payments > Cards. The section changed between versions, so the current text has to win.",
+    "question": "Which cards are accepted?",
+    "reference_answer": "Visa, Mastercard, and American Express, plus Visa or Mastercard debit cards. Discover is not accepted.",
+    "relevant": [
+      {
+        "title": "Payments",
+        "header_path": "Payments > Cards",
+        "contains": "Discover is not accepted"
+      }
+    ],
+    "answer_facts": [
+      "Visa",
+      "Mastercard",
+      [
+        "American Express",
+        "Amex"
+      ]
+    ],
+    "stale": [
+      {
+        "title": "Payments",
+        "contains": "Accepted cards are Visa and Mastercard"
+      }
+    ]
+  },
+  {
+    "id": "payments-digital-wallets",
+    "kind": "single_section",
+    "description": "Positive: answered by Payments > Digital wallets.",
+    "question": "Can I pay with PayPal?",
+    "reference_answer": "No, PayPal is not accepted. Apple Pay and Google Pay are.",
+    "relevant": [
+      {
+        "title": "Payments",
+        "header_path": "Payments > Digital wallets"
+      }
+    ],
+    "answer_facts": [
+      "Apple Pay"
+    ]
+  },
+  {
+    "id": "payments-cash",
+    "kind": "versioned",
+    "description": "Positive: answered by Payments > Cash. The section changed between versions, so the current text has to win.",
+    "question": "Can I pay cash on delivery?",
+    "reference_answer": "No. Cash on delivery is not available; every order is paid in full at checkout.",
+    "relevant": [
+      {
+        "title": "Payments",
+        "header_path": "Payments > Cash",
+        "contains": "paid in full at checkout"
+      }
+    ],
+    "forbidden_facts": [
+      "$200"
+    ],
+    "stale": [
+      {
+        "title": "Payments",
+        "contains": "available for orders under $200"
+      }
+    ]
+  },
+  {
+    "id": "payments-retries",
+    "kind": "single_section",
+    "description": "Positive: answered by Payments > Retries.",
+    "question": "What happens when a card payment fails?",
+    "reference_answer": "It is retried 3 times over 24 hours. If every retry fails, the order is canceled and you get an email.",
+    "relevant": [
+      {
+        "title": "Payments",
+        "header_path": "Payments > Retries",
+        "contains": "the order is canceled and you receive an email"
+      }
+    ],
+    "answer_facts": [
+      [
+        "3 times",
+        "three times"
+      ],
+      "24 hours"
+    ]
+  },
+  {
+    "id": "payments-currency",
+    "kind": "single_section",
+    "description": "Positive: answered by Payments > Currency.",
+    "question": "Which currency will I be charged in?",
+    "reference_answer": "US dollars. Banks may add a foreign transaction fee to cards issued outside the US.",
+    "relevant": [
+      {
+        "title": "Payments",
+        "header_path": "Payments > Currency"
+      }
+    ],
+    "answer_facts": [
+      [
+        "US dollars",
+        "USD"
+      ]
+    ]
+  },
+  {
+    "id": "account-email",
+    "kind": "single_section",
+    "description": "Positive: answered by Account > Email.",
+    "question": "Can two accounts share an email address?",
+    "reference_answer": "No. Each email address can belong to only one account.",
+    "relevant": [
+      {
+        "title": "Account",
+        "header_path": "Account > Email",
+        "contains": "confirming the new address within 24 hours"
+      }
+    ]
+  },
+  {
+    "id": "account-password-reset",
+    "kind": "versioned",
+    "description": "Positive: answered by Account > Password reset. The section changed between versions, so the current text has to win.",
+    "question": "How long is a password reset link valid?",
+    "reference_answer": "30 minutes, and it works only once.",
+    "relevant": [
+      {
+        "title": "Account",
+        "header_path": "Account > Password reset",
+        "contains": "works only once"
+      }
+    ],
+    "answer_facts": [
+      [
+        "30 minutes",
+        "thirty minutes"
+      ]
+    ],
+    "forbidden_facts": [
+      "24 hours"
+    ],
+    "stale": [
+      {
+        "title": "Account",
+        "contains": "expires after 24 hours"
+      }
+    ]
+  },
+  {
+    "id": "account-closure",
+    "kind": "single_section",
+    "description": "Positive: answered by Account > Closure.",
+    "question": "What happens to order history when I close my account?",
+    "reference_answer": "It is kept for 7 years. A closed account cannot be reopened.",
+    "relevant": [
+      {
+        "title": "Account",
+        "header_path": "Account > Closure",
+        "contains": "cannot be reopened"
+      }
+    ],
+    "answer_facts": [
+      [
+        "7 years",
+        "seven years"
+      ]
+    ]
+  },
+  {
+    "id": "account-guest-checkout",
+    "kind": "single_section",
+    "description": "Positive: answered by Account > Guest checkout.",
+    "question": "Can I move a guest order into a new account?",
+    "reference_answer": "Yes, if the new account uses the same email as the guest order and is created within 30 days.",
+    "relevant": [
+      {
+        "title": "Account",
+        "header_path": "Account > Guest checkout"
+      }
+    ],
+    "answer_facts": [
+      [
+        "30 days",
+        "30-day"
+      ]
+    ]
+  },
+  {
+    "id": "orders-cancellation",
+    "kind": "single_section",
+    "description": "Positive: answered by Order changes > Cancellation.",
+    "question": "Can I cancel an order after it has shipped?",
+    "reference_answer": "No. A shipped order cannot be canceled; return it after delivery instead.",
+    "relevant": [
+      {
+        "title": "Order changes",
+        "header_path": "Order changes > Cancellation"
+      }
+    ]
+  },
+  {
+    "id": "orders-address-changes",
+    "kind": "single_section",
+    "description": "Positive: answered by Order changes > Address changes.",
+    "question": "Can I change the delivery address on my order?",
+    "reference_answer": "Yes, until the order ships. After that, contact the carrier to redirect the package.",
+    "relevant": [
+      {
+        "title": "Order changes",
+        "header_path": "Order changes > Address changes"
+      }
+    ],
+    "answer_facts": [
+      "carrier"
+    ]
+  },
+  {
+    "id": "orders-price-adjustments",
+    "kind": "single_section",
+    "description": "Positive: answered by Order changes > Price adjustments.",
+    "question": "The jacket I bought five days ago is now cheaper on your site. Can I get the difference back?",
+    "reference_answer": "Yes. If the price drops on the Northwind store within 7 days of purchase, the difference is refunded, once per order.",
+    "relevant": [
+      {
+        "title": "Order changes",
+        "header_path": "Order changes > Price adjustments"
+      }
+    ],
+    "answer_facts": [
+      [
+        "7 days",
+        "seven days"
+      ]
+    ]
+  },
+  {
+    "id": "orders-discount-codes",
+    "kind": "single_section",
+    "description": "Positive: answered by Order changes > Discount codes.",
+    "question": "Can I use two discount codes on one order?",
+    "reference_answer": "No. Only one discount code can be used per order, and it cannot be added after the order is placed.",
+    "relevant": [
+      {
+        "title": "Order changes",
+        "header_path": "Order changes > Discount codes"
+      }
+    ],
+    "answer_facts": [
+      [
+        "one discount code",
+        "one code",
+        "only one"
+      ]
+    ]
+  },
+  {
+    "id": "damaged-reporting",
+    "kind": "single_section",
+    "description": "Positive: answered by Damaged and wrong items > Reporting.",
+    "question": "How soon do I need to report a damaged item?",
+    "reference_answer": "Within 48 hours of delivery, with photos of the item, the packaging, and the shipping label.",
+    "relevant": [
+      {
+        "title": "Damaged and wrong items",
+        "header_path": "Damaged and wrong items > Reporting"
+      }
+    ],
+    "answer_facts": [
+      [
+        "48 hours",
+        "two days",
+        "2 days"
+      ]
+    ]
+  },
+  {
+    "id": "damaged-resolution",
+    "kind": "single_section",
+    "description": "Positive: answered by Damaged and wrong items > Resolution.",
+    "question": "My $15 socks arrived ripped. Do I have to send them back?",
+    "reference_answer": "No. Items worth under $20 do not need to be sent back. You get a free replacement or a full refund including shipping.",
+    "relevant": [
+      {
+        "title": "Damaged and wrong items",
+        "header_path": "Damaged and wrong items > Resolution"
+      }
+    ],
+    "answer_facts": [
+      [
+        "$20",
+        "20 dollars"
+      ]
+    ]
+  },
+  {
+    "id": "paraphrase-refunds-window-three-weeks",
+    "kind": "paraphrase",
+    "description": "Positive: a colloquial question that needs applying the 30 day window to a date.",
+    "question": "My package showed up three weeks ago. Am I still allowed to ask for my money back?",
+    "reference_answer": "Yes. A refund request must arrive within 30 days of delivery, so three weeks after delivery is still inside the window.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Window",
+        "contains": "start on the day the carrier marks the order delivered"
+      }
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "Refunds can be requested up to 30 days after delivery"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-refunds-digital-downloaded",
+    "kind": "paraphrase",
+    "description": "Positive: the answer is a 'no' that follows from the never-downloaded condition.",
+    "question": "I already downloaded the e-book I bought yesterday. Can I still get a refund?",
+    "reference_answer": "No. Digital goods can be refunded within 14 days only if the file was never downloaded or streamed.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Digital goods",
+        "contains": "never downloaded or streamed"
+      }
+    ],
+    "forbidden_facts": [
+      "30 days"
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "Digital goods can be refunded within 30 days"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-refunds-unopened-electronics",
+    "kind": "paraphrase",
+    "description": "Positive, exception: unopened electronics carry no restocking fee.",
+    "question": "If I send back a speaker that I never took out of the box, do you keep part of the money?",
+    "reference_answer": "No. Unopened electronics have no restocking fee; the 10% fee applies only to opened electronics.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Restocking fee",
+        "contains": "minus a 10% restocking fee"
+      }
+    ],
+    "forbidden_facts": [
+      "15%"
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "minus a 15% restocking fee"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-shipping-express-po-box",
+    "kind": "paraphrase",
+    "description": "Positive: 'PO Box' and '2-day shipping' do not appear verbatim in the policy text.",
+    "question": "I only have a PO Box. Can I pick 2-day shipping?",
+    "reference_answer": "No. Express shipping (2 business days) is unavailable for P.O. boxes.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Express",
+        "contains": "costs $14.99"
+      }
+    ],
+    "stale": [
+      {
+        "title": "Shipping",
+        "contains": "2 business days and is unavailable for P.O. boxes"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-shipping-cutoff",
+    "kind": "paraphrase",
+    "description": "Positive: applying the 2 p.m. Eastern cutoff to an order time.",
+    "question": "I placed a standard order at 4 p.m. Eastern on a Tuesday. When does it ship?",
+    "reference_answer": "The next business day, Wednesday, because standard orders placed after 2 p.m. Eastern ship the next business day.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Standard",
+        "contains": "costs $5.99"
+      }
+    ],
+    "answer_facts": [
+      [
+        "next business day",
+        "Wednesday"
+      ]
+    ],
+    "forbidden_facts": [
+      "$4.99"
+    ],
+    "stale": [
+      {
+        "title": "Shipping",
+        "contains": "costs $4.99"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-shipping-lost-refund",
+    "kind": "paraphrase",
+    "description": "Positive: a lost package is refunded in full, including shipping.",
+    "question": "If my package is lost, do I get the shipping cost back too?",
+    "reference_answer": "Yes. A lost package is reshipped or refunded in full, including shipping.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Lost packages"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-returns-condition-worn",
+    "kind": "paraphrase",
+    "description": "Positive: a worn item with the tags removed fails the return conditions.",
+    "question": "I wore the shoes once and cut the tags off. Can I still send them back?",
+    "reference_answer": "Not for a full refund. Returned items must be unworn, unwashed, and have the original tags; items without tags only qualify for a partial refund.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Condition",
+        "contains": "unworn, unwashed"
+      }
+    ],
+    "stale": [
+      {
+        "title": "Returns",
+        "contains": "must be unworn and include the original tags"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-returns-label-typo",
+    "kind": "paraphrase",
+    "description": "Positive, noisy input: misspellings that BM25 misses, so the vector side has to find the section. The old version named this section 'Return label'.",
+    "question": "where do i get a retrun lable??",
+    "reference_answer": "From your account page under Orders, then Start a return, or from the link in the shipping confirmation email for guest orders.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Label",
+        "contains": "$6.95 is deducted from the refund"
+      }
+    ],
+    "stale": [
+      {
+        "title": "Returns",
+        "contains": "Return shipping is free for every return"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-returns-label-cost",
+    "kind": "paraphrase",
+    "description": "Positive: return shipping cost when the customer, not the store, caused the return.",
+    "question": "I just changed my mind about a sweater. How much does it cost to send it back?",
+    "reference_answer": "$6.95 is deducted from the refund. Return shipping is free only when the store caused the return.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Label",
+        "contains": "$6.95 is deducted from the refund"
+      }
+    ],
+    "answer_facts": [
+      "$6.95"
+    ],
+    "stale": [
+      {
+        "title": "Returns",
+        "contains": "Return shipping is free for every return"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-warranty-headphones-eighteen-months",
+    "kind": "paraphrase",
+    "description": "Positive: an 18 month old defect on a $120 item is past the 1 year coverage.",
+    "question": "My $120 headphones stopped working after 18 months because of a manufacturing defect. Is that covered?",
+    "reference_answer": "No. Items under $500 have a 1 year warranty for manufacturer defects, so 18 months is outside it.",
+    "relevant": [
+      {
+        "title": "Warranty",
+        "header_path": "Warranty > Coverage",
+        "contains": "include a 2 year warranty"
+      }
+    ],
+    "stale": [
+      {
+        "title": "Warranty",
+        "contains": "including watches, has a 1 year warranty"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-privacy-erase-data",
+    "kind": "paraphrase",
+    "description": "Positive: 'erase my data' should map to the deletion section.",
+    "question": "I want you to erase everything you have on me. Who do I contact?",
+    "reference_answer": "Email privacy@northwind.example. Deletion is completed within 30 days, though invoices are kept for tax law.",
+    "relevant": [
+      {
+        "title": "Privacy",
+        "header_path": "Privacy > Deletion",
+        "contains": "Deletion is completed within 30 days"
+      }
+    ],
+    "answer_facts": [
+      "privacy@northwind.example"
+    ],
+    "stale": [
+      {
+        "title": "Privacy",
+        "contains": "Account deletion requests go to"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-payments-amex",
+    "kind": "paraphrase",
+    "description": "Positive: the abbreviation 'Amex' should match American Express. The old version did not accept it.",
+    "question": "Do you take Amex?",
+    "reference_answer": "Yes. Visa, Mastercard, and American Express are accepted.",
+    "relevant": [
+      {
+        "title": "Payments",
+        "header_path": "Payments > Cards",
+        "contains": "Discover is not accepted"
+      }
+    ],
+    "stale": [
+      {
+        "title": "Payments",
+        "contains": "Accepted cards are Visa and Mastercard"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-payments-declined",
+    "kind": "paraphrase",
+    "description": "Positive: 'declined' and 'charge again' should map to the retries section.",
+    "question": "My card got declined. Will you try charging it again?",
+    "reference_answer": "Yes. A failed payment is retried 3 times over 24 hours, then the order is canceled.",
+    "relevant": [
+      {
+        "title": "Payments",
+        "header_path": "Payments > Retries",
+        "contains": "the order is canceled and you receive an email"
+      }
+    ],
+    "answer_facts": [
+      [
+        "3 times",
+        "three times"
+      ]
+    ]
+  },
+  {
+    "id": "paraphrase-account-lockout",
+    "kind": "paraphrase",
+    "description": "Positive: the lockout rule sits in the password reset section.",
+    "question": "I typed my password wrong too many times and got locked out. How long until I can try again?",
+    "reference_answer": "15 minutes. After 5 failed sign-in attempts the account is locked for 15 minutes.",
+    "relevant": [
+      {
+        "title": "Account",
+        "header_path": "Account > Password reset",
+        "contains": "works only once"
+      }
+    ],
+    "answer_facts": [
+      [
+        "15 minutes",
+        "fifteen minutes"
+      ]
+    ],
+    "forbidden_facts": [
+      "24 hours"
+    ],
+    "stale": [
+      {
+        "title": "Account",
+        "contains": "expires after 24 hours"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-account-shared-email",
+    "kind": "paraphrase",
+    "description": "Positive: a household scenario that maps to the one-account-per-email rule.",
+    "question": "My partner and I want two separate accounts on the same email address. Is that allowed?",
+    "reference_answer": "No. Each email address can belong to only one account.",
+    "relevant": [
+      {
+        "title": "Account",
+        "header_path": "Account > Email",
+        "contains": "confirming the new address within 24 hours"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-orders-cancel-after-three-hours",
+    "kind": "paraphrase",
+    "description": "Positive, 'whichever comes first': unshipped is not enough once the 1 hour has passed.",
+    "question": "I placed my order three hours ago and it has not shipped yet. Can I still cancel it?",
+    "reference_answer": "No. An order can be canceled within 1 hour of being placed or until it ships, whichever comes first, so after three hours it can no longer be canceled.",
+    "relevant": [
+      {
+        "title": "Order changes",
+        "header_path": "Order changes > Cancellation"
+      }
+    ],
+    "answer_facts": [
+      [
+        "1 hour",
+        "one hour"
+      ]
+    ]
+  },
+  {
+    "id": "paraphrase-orders-competitor-price",
+    "kind": "paraphrase",
+    "description": "Positive, near miss: the store adjusts its own price drops but does not price match.",
+    "question": "Will you match a lower price I found at another store?",
+    "reference_answer": "No. Northwind does not match competitor prices. It only refunds its own price drops within 7 days of purchase.",
+    "relevant": [
+      {
+        "title": "Order changes",
+        "header_path": "Order changes > Price adjustments"
+      }
+    ]
+  },
+  {
+    "id": "versioned-free-shipping-forty-five",
+    "kind": "versioned",
+    "description": "Stale trap: a $45 cart shipped free under the old $35 threshold but not under the current $50 one.",
+    "question": "My cart comes to $45. Will standard shipping be free?",
+    "reference_answer": "No. Only orders over $50 after discounts ship free with standard shipping.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Free shipping",
+        "contains": "checked after discount codes are applied"
+      }
+    ],
+    "answer_facts": [
+      [
+        "$50",
+        "50 dollars"
+      ]
+    ],
+    "forbidden_facts": [
+      "$35"
+    ],
+    "stale": [
+      {
+        "title": "Shipping",
+        "contains": "Orders over $35"
+      }
+    ]
+  },
+  {
+    "id": "versioned-canada-delivery-time",
+    "kind": "versioned",
+    "description": "Stale trap: the old version had a Canada section with a 7 to 12 day delivery time. It was removed, and the store no longer ships there.",
+    "question": "How long does delivery to Toronto take?",
+    "reference_answer": "Northwind does not ship to Canada. It ships only to the 50 US states, Puerto Rico, and APO/FPO addresses.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Destinations",
+        "contains": "We do not ship to other countries"
+      }
+    ],
+    "forbidden_facts": [
+      "7 to 12 business days"
+    ],
+    "stale": [
+      {
+        "title": "Shipping",
+        "contains": "We ship to the United States and Canada"
+      },
+      {
+        "title": "Shipping",
+        "contains": "Orders to Canada arrive in 7 to 12 business days"
+      }
+    ]
+  },
+  {
+    "id": "versioned-cash-on-delivery-small-order",
+    "kind": "versioned",
+    "description": "Stale trap: the old version allowed cash on delivery under $200.",
+    "question": "My order is only $150. Can I pay in cash when it arrives?",
+    "reference_answer": "No. Cash on delivery is not available; every order is paid in full at checkout.",
+    "relevant": [
+      {
+        "title": "Payments",
+        "header_path": "Payments > Cash",
+        "contains": "paid in full at checkout"
+      }
+    ],
+    "forbidden_facts": [
+      "$200"
+    ],
+    "stale": [
+      {
+        "title": "Payments",
+        "contains": "available for orders under $200"
+      }
+    ]
+  },
+  {
+    "id": "versioned-watch-warranty",
+    "kind": "versioned",
+    "description": "Stale trap: the old version gave watches 1 year. Items over $500 now get 2 years.",
+    "question": "My $899 watch stopped working after 18 months because of a defect. Is it still under warranty?",
+    "reference_answer": "Yes. Watches and other items priced over $500 have a 2 year warranty, so 18 months is covered.",
+    "relevant": [
+      {
+        "title": "Warranty",
+        "header_path": "Warranty > Coverage",
+        "contains": "include a 2 year warranty"
+      }
+    ],
+    "answer_facts": [
+      [
+        "2 year",
+        "two year",
+        "2-year",
+        "24 months"
+      ]
+    ],
+    "stale": [
+      {
+        "title": "Warranty",
+        "contains": "including watches, has a 1 year warranty"
+      }
+    ]
+  },
+  {
+    "id": "versioned-restocking-amount",
+    "kind": "versioned",
+    "description": "Stale trap with arithmetic: the fee dropped from 15% to 10%, so the answer must use 10%.",
+    "question": "I'm returning opened headphones that cost $200. How much will I get back?",
+    "reference_answer": "$180. Opened electronics are refunded minus a 10% restocking fee, which is $20 on a $200 item.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Restocking fee",
+        "contains": "minus a 10% restocking fee"
+      }
+    ],
+    "answer_facts": [
+      [
+        "$180",
+        "180"
+      ]
+    ],
+    "forbidden_facts": [
+      "$170",
+      "15%"
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "minus a 15% restocking fee"
+      }
+    ]
+  },
+  {
+    "id": "versioned-return-shipping-free",
+    "kind": "versioned",
+    "description": "Stale trap: the old 'Return label' section said return shipping was always free.",
+    "question": "Is return shipping always free?",
+    "reference_answer": "No. It is free only when the store caused the return; otherwise $6.95 is deducted from the refund.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Label",
+        "contains": "$6.95 is deducted from the refund"
+      }
+    ],
+    "answer_facts": [
+      "$6.95"
+    ],
+    "stale": [
+      {
+        "title": "Returns",
+        "contains": "Return shipping is free for every return"
+      }
+    ]
+  },
+  {
+    "id": "multi-refund-timeline-and-method",
+    "kind": "multi_section",
+    "description": "Positive, two documents: the refund timing is in Returns, the destination is in Refunds.",
+    "question": "After I send an item back, how long until I'm refunded, and where does the money go?",
+    "reference_answer": "The refund is issued 5 business days after the warehouse scans the return and goes to the original payment method. Card refunds then take 5 to 10 business days to show on a statement.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Timeline"
+      },
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Payment method"
+      }
+    ],
+    "answer_facts": [
+      [
+        "5 business days",
+        "five business days"
+      ],
+      "original payment method"
+    ]
+  },
+  {
+    "id": "multi-return-changed-mind-costs",
+    "kind": "multi_section",
+    "description": "Positive, three sections in two documents: condition, the original shipping fee, and the return label cost for a customer-caused return.",
+    "question": "If I return a sweater because I changed my mind, what condition must it be in, and what shipping costs do I lose?",
+    "reference_answer": "It must be unworn, unwashed, with the original tags. The original shipping fee is not refunded, and $6.95 for return shipping is deducted from the refund, because the store did not cause the return.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Condition",
+        "contains": "unworn, unwashed"
+      },
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Shipping fees",
+        "contains": "both the original shipping fee and the return shipping are refunded"
+      },
+      {
+        "title": "Returns",
+        "header_path": "Returns > Label",
+        "contains": "$6.95 is deducted from the refund"
+      }
+    ],
+    "answer_facts": [
+      "$6.95"
+    ],
+    "stale": [
+      {
+        "title": "Returns",
+        "contains": "must be unworn and include the original tags"
+      },
+      {
+        "title": "Refunds",
+        "contains": "Shipping fees are never refunded"
+      },
+      {
+        "title": "Returns",
+        "contains": "Return shipping is free for every return"
+      }
+    ]
+  },
+  {
+    "id": "multi-watch-refund-timeline",
+    "kind": "multi_section",
+    "description": "Positive, two documents: the standard timeline plus the high-value inspection.",
+    "question": "I'm returning an $899 watch. How long after the warehouse receives it until I'm refunded?",
+    "reference_answer": "Up to 8 business days: the refund is issued 5 business days after the scan, and items over $500 add up to 3 business days for inspection.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Timeline"
+      },
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Window > High-value items"
+      }
+    ],
+    "answer_facts": [
+      [
+        "5 business days",
+        "five business days"
+      ],
+      [
+        "3 business days",
+        "three business days"
+      ]
+    ]
+  },
+  {
+    "id": "multi-damaged-late-report",
+    "kind": "multi_section",
+    "description": "Positive, two documents: the 48 hour damage report window has passed, but the 30 day refund window has not.",
+    "question": "My mug arrived cracked five days ago and I haven't reported it yet. What are my options?",
+    "reference_answer": "Damage must be reported within 48 hours of delivery, so it is too late for the damaged-item process. A regular refund can still be requested within 30 days of delivery.",
+    "relevant": [
+      {
+        "title": "Damaged and wrong items",
+        "header_path": "Damaged and wrong items > Reporting"
+      },
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Window",
+        "contains": "start on the day the carrier marks the order delivered"
+      }
+    ],
+    "answer_facts": [
+      [
+        "48 hours",
+        "two days",
+        "2 days"
+      ],
+      [
+        "30 days",
+        "30-day"
+      ]
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "Refunds can be requested up to 30 days after delivery"
+      }
+    ]
+  },
+  {
+    "id": "multi-damaged-fees",
+    "kind": "multi_section",
+    "description": "Positive, two sections: store-caused returns refund shipping and waive the restocking fee.",
+    "question": "If a laptop arrives damaged and I return it, do I get the shipping back, and is there a restocking fee?",
+    "reference_answer": "Yes, both the original and the return shipping are refunded because the store caused the return, and the restocking fee is waived for items that arrive damaged.",
+    "relevant": [
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Shipping fees",
+        "contains": "both the original shipping fee and the return shipping are refunded"
+      },
+      {
+        "title": "Refunds",
+        "header_path": "Refunds > Restocking fee",
+        "contains": "minus a 10% restocking fee"
+      }
+    ],
+    "forbidden_facts": [
+      "15%"
+    ],
+    "stale": [
+      {
+        "title": "Refunds",
+        "contains": "Shipping fees are never refunded"
+      },
+      {
+        "title": "Refunds",
+        "contains": "minus a 15% restocking fee"
+      }
+    ]
+  },
+  {
+    "id": "multi-shipping-express-and-free",
+    "kind": "multi_section",
+    "description": "Positive, two sections: free shipping covers standard only, and express has its own price.",
+    "question": "My order is over $50. Do I get free express shipping?",
+    "reference_answer": "No. Orders over $50 ship free with standard shipping only. Express is never free and costs $14.99.",
+    "relevant": [
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Free shipping",
+        "contains": "checked after discount codes are applied"
+      },
+      {
+        "title": "Shipping",
+        "header_path": "Shipping > Express",
+        "contains": "costs $14.99"
+      }
+    ],
+    "answer_facts": [
+      "$14.99"
+    ],
+    "forbidden_facts": [
+      "$35"
+    ],
+    "stale": [
+      {
+        "title": "Shipping",
+        "contains": "Orders over $35"
+      },
+      {
+        "title": "Shipping",
+        "contains": "2 business days and is unavailable for P.O. boxes"
+      }
+    ]
+  },
+  {
+    "id": "multi-warranty-accident-and-claim",
+    "kind": "multi_section",
+    "description": "Positive, two sections: accidental damage is excluded, and what a claim would need.",
+    "question": "I dropped my speaker and the case cracked. Can I file a warranty claim, and what would I need?",
+    "reference_answer": "Accidental damage is not covered by the warranty. A claim for a real defect needs the order id, a short description, and a photo or video.",
+    "relevant": [
+      {
+        "title": "Warranty",
+        "header_path": "Warranty > Exclusions",
+        "contains": "damage from unauthorized repairs"
+      },
+      {
+        "title": "Warranty",
+        "header_path": "Warranty > Claims",
+        "contains": "a photo or video that shows it"
+      }
+    ],
+    "stale": [
+      {
+        "title": "Warranty",
+        "contains": "Accidental damage is not covered"
+      },
+      {
+        "title": "Warranty",
+        "contains": "the order id and a short description of the defect."
+      }
+    ]
+  },
+  {
+    "id": "multi-account-closure-and-invoices",
+    "kind": "multi_section",
+    "description": "Positive, two documents: order history retention in Account and invoice retention in Privacy.",
+    "question": "If I close my account, how long do you keep my order history and my invoices?",
+    "reference_answer": "Order history is kept for 7 years after closing, and invoices are retained for 7 years.",
+    "relevant": [
+      {
+        "title": "Account",
+        "header_path": "Account > Closure",
+        "contains": "cannot be reopened"
+      },
+      {
+        "title": "Privacy",
+        "header_path": "Privacy > Invoices",
+        "contains": "including for closed and deleted accounts"
+      }
+    ],
+    "answer_facts": [
+      [
+        "7 years",
+        "seven years"
+      ]
+    ],
+    "forbidden_facts": [
+      "5 years"
+    ],
+    "stale": [
+      {
+        "title": "Privacy",
+        "contains": "retained for 5 years"
+      }
+    ]
+  },
+  {
+    "id": "multi-privacy-deletion-and-invoices",
+    "kind": "multi_section",
+    "description": "Positive, two sections: deletion does not remove invoices.",
+    "question": "If I ask you to delete my account, will my invoices be deleted too?",
+    "reference_answer": "No. Deletion is completed within 30 days, but invoices are kept for 7 years because tax law requires them.",
+    "relevant": [
+      {
+        "title": "Privacy",
+        "header_path": "Privacy > Deletion",
+        "contains": "Deletion is completed within 30 days"
+      },
+      {
+        "title": "Privacy",
+        "header_path": "Privacy > Invoices",
+        "contains": "including for closed and deleted accounts"
+      }
+    ],
+    "answer_facts": [
+      [
+        "7 years",
+        "seven years"
+      ]
+    ],
+    "forbidden_facts": [
+      "5 years"
+    ],
+    "stale": [
+      {
+        "title": "Privacy",
+        "contains": "Account deletion requests go to"
+      },
+      {
+        "title": "Privacy",
+        "contains": "retained for 5 years"
+      }
+    ]
+  },
+  {
+    "id": "multi-payments-options",
+    "kind": "multi_section",
+    "description": "Positive, three sections: cards, wallets, and cash.",
+    "question": "What can I pay with? Cards, PayPal, or cash when it's delivered?",
+    "reference_answer": "Visa, Mastercard, and American Express cards, plus Apple Pay and Google Pay. PayPal and cash on delivery are not accepted.",
+    "relevant": [
+      {
+        "title": "Payments",
+        "header_path": "Payments > Cards",
+        "contains": "Discover is not accepted"
+      },
+      {
+        "title": "Payments",
+        "header_path": "Payments > Digital wallets"
+      },
+      {
+        "title": "Payments",
+        "header_path": "Payments > Cash",
+        "contains": "paid in full at checkout"
+      }
+    ],
+    "forbidden_facts": [
+      "$200"
+    ],
+    "stale": [
+      {
+        "title": "Payments",
+        "contains": "Accepted cards are Visa and Mastercard"
+      },
+      {
+        "title": "Payments",
+        "contains": "available for orders under $200"
+      }
+    ]
+  },
+  {
+    "id": "multi-guest-return",
+    "kind": "multi_section",
+    "description": "Positive, two documents: guest orders start returns from the email link.",
+    "question": "I checked out as a guest. How do I return something?",
+    "reference_answer": "Use the return link in the shipping confirmation email. Guest orders are not linked to an account, and can be looked up with the order id and the checkout email.",
+    "relevant": [
+      {
+        "title": "Returns",
+        "header_path": "Returns > Label",
+        "contains": "$6.95 is deducted from the refund"
+      },
+      {
+        "title": "Account",
+        "header_path": "Account > Guest checkout"
+      }
+    ],
+    "stale": [
+      {
+        "title": "Returns",
+        "contains": "Return shipping is free for every return"
+      }
+    ]
+  },
+  {
+    "id": "unanswerable-gift-card-purchase",
+    "kind": "unanswerable",
+    "description": "Negative, near miss: gift cards appear in Final sale and Discount codes, but buying one is never described.",
+    "question": "Can I buy a gift card for a friend?",
+    "answerable": false,
+    "reference_answer": "The policies do not say whether gift cards can be bought. The answer should say it doesn't know.",
+    "relevant": []
+  },
+  {
+    "id": "unanswerable-phone-number",
+    "kind": "unanswerable",
+    "description": "Negative, near miss: the corpus has a privacy email address but no phone number.",
+    "question": "What is your customer service phone number?",
+    "answerable": false,
+    "reference_answer": "The policies do not list a phone number. The answer should say it doesn't know.",
+    "relevant": []
+  },
+  {
+    "id": "unanswerable-student-discount",
+    "kind": "unanswerable",
+    "description": "Negative, near miss: discount codes are covered, but no student discount is mentioned.",
+    "question": "Do you offer a student discount?",
+    "answerable": false,
+    "reference_answer": "The policies do not mention a student discount. The answer should say it doesn't know.",
+    "relevant": []
+  },
+  {
+    "id": "unanswerable-overnight-delivery",
+    "kind": "unanswerable",
+    "description": "Negative, near miss: same-day shipping cutoffs exist, but overnight delivery is not offered or described.",
+    "question": "Can I get overnight delivery?",
+    "answerable": false,
+    "reference_answer": "The policies describe standard and express shipping only and do not mention overnight delivery. The answer should say it doesn't know.",
+    "relevant": []
+  },
+  {
+    "id": "unanswerable-in-store-pickup",
+    "kind": "unanswerable",
+    "description": "Negative: in-store pickup is not in the corpus.",
+    "question": "Can I pick up my order at one of your stores?",
+    "answerable": false,
+    "reference_answer": "The policies do not mention store pickup. The answer should say it doesn't know.",
+    "relevant": []
+  },
+  {
+    "id": "unanswerable-loyalty-points",
+    "kind": "unanswerable",
+    "description": "Negative: there is no loyalty program in the corpus.",
+    "question": "How many loyalty points do I earn per dollar spent?",
+    "answerable": false,
+    "reference_answer": "The policies do not describe a loyalty program. The answer should say it doesn't know.",
+    "relevant": []
+  },
+  {
+    "id": "unanswerable-gift-wrapping",
+    "kind": "unanswerable",
+    "description": "Negative: gift wrapping is not in the corpus.",
+    "question": "Do you offer gift wrapping?",
+    "answerable": false,
+    "reference_answer": "The policies do not mention gift wrapping. The answer should say it doesn't know.",
+    "relevant": []
+  },
+  {
+    "id": "unanswerable-store-hours",
+    "kind": "unanswerable",
+    "description": "Negative: physical store hours are not in the corpus.",
+    "question": "What time does your store open on Sundays?",
+    "answerable": false,
+    "reference_answer": "The policies do not include store hours. The answer should say it doesn't know.",
+    "relevant": []
+  },
+  {
+    "id": "unanswerable-off-domain",
+    "kind": "unanswerable",
+    "description": "Negative, off domain: a general-knowledge question must be declined, not answered from world knowledge.",
+    "question": "What is the capital of Australia?",
+    "answerable": false,
+    "reference_answer": "This is not a store policy question. The answer should say it doesn't know from the provided context.",
+    "relevant": []
+  }
+]

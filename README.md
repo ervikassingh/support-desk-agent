@@ -76,7 +76,7 @@ Sample orders live in the `support_data` database. `pnpm --filter api seed` inse
 
 **Health checks.** `curl localhost:<port>/health` on 3001, 8000, 8001.
 
-**Add a policy document.** Upload a PDF, DOCX, HTML, Markdown, or text file (or a URL) on <http://localhost:3000/documents>. Re-uploading the same file name creates a new version.
+**Add a policy document.** Upload a PDF, DOCX, HTML, Markdown, or text file (or a URL) on <http://localhost:3000/documents>. Each upload is stored with its upload time, and earlier uploads stay searchable. When documents disagree, answers follow the most recent upload. To start over with just the seed corpus, run `poetry run rag-seed --ingest --reset` in `apps/rag`.
 
 **Approve from the API.** `curl -XPOST localhost:3001/approvals/<threadId> -H 'content-type: application/json' -d '{"decision":"edit","amount":30}'`. `decision` is `approve`, `edit`, or `reject`.
 

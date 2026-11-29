@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 
 
 def _dcg(flags: list[int]) -> float:
@@ -61,8 +62,21 @@ def mean(values: list[float]) -> float:
     return sum(values) / len(values)
 
 
+def normalize_text(text: str | None) -> str:
+    """Lowercase, straight quotes, single spaces. PDF extraction breaks lines mid-sentence."""
+    return re.sub(r"\s+", " ", (text or "").lower().replace("\u2019", "'")).strip()
+
+
+def contains_phrase(text: str | None, phrase: str) -> bool:
+    return normalize_text(phrase) in normalize_text(text)
+
+
 def relevance_flags(documents: list[dict], labels: list[dict], k: int) -> list[int]:
-    """One point per label. A later chunk that repeats a label already hit scores 0."""
+    """One point per label. A later chunk that repeats a label already hit scores 0.
+
+    A label with `contains` also needs that phrase in the chunk, which is how a label
+    picks the current version of a section whose older versions are still indexed.
+    """
     flags: list[int] = []
     seen: set[int] = set()
     for document in documents[:k]:
@@ -76,7 +90,8 @@ def relevance_flags(documents: list[dict], labels: list[dict], k: int) -> list[i
             label_path = label["header_path"].strip().lower()
             title_ok = title == label_title
             path_ok = path == label_path or path.startswith(label_path + " >")
-            if title_ok and path_ok:
+            text_ok = not label.get("contains") or contains_phrase(document.get("content"), label["contains"])
+            if title_ok and path_ok and text_ok:
                 matched = index
                 break
         if matched is None:

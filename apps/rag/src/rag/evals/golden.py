@@ -1,4 +1,4 @@
-"""Regenerate a review copy of the golden set. Does not overwrite golden.json."""
+"""Regenerate a review copy of the golden set. Does not overwrite golden_dataset.json."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ def main() -> None:
     """Ragas testset generation needs a live corpus and is review-only.
 
     The committed golden file is the curated set built from data/seed.
-    This command writes golden.generated.json beside it. Replace golden.json
+    This command writes golden.generated.json beside it. Replace golden_dataset.json
     after you have read the generated questions.
     """
     destination = GOLDEN_PATH.with_name("golden.generated.json")
@@ -42,9 +42,9 @@ def _try_ragas() -> list[dict] | None:
         print("OPENROUTER_API_KEY is not set.")
         return None
     docs = [
-        Document(page_content=_markdown(policy), metadata={"title": policy["title"]})
+        Document(page_content=_markdown(policy.title, policy.current), metadata={"title": policy.title})
         for policy in POLICIES
-        if policy["format"] in {"md", "txt"}
+        if policy.format in {"md", "txt"}
     ]
     chat = ChatOpenAI(
         model=settings.judge_model,
@@ -81,7 +81,7 @@ def _try_ragas() -> list[dict] | None:
                 "question": question,
                 "relevant": [],
                 "reference_answer": reference,
-                "note": "Label title and header_path before using this case in golden.json.",
+                "note": "Label title and header_path before using this case in golden_dataset.json.",
             }
         )
     return cases or None

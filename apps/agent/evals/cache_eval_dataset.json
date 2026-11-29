@@ -1,0 +1,182 @@
+[
+  {
+    "id": "order-thread",
+    "kind": "chat",
+    "description": "Positive: three main-agent order lookups in one thread. After the first turn, each call should read the cached system and tool prefix.",
+    "turns": [
+      "Where is my order ORD-1001?",
+      "What did I buy on that order?",
+      "What is the shipping status of ORD-1002?"
+    ]
+  },
+  {
+    "id": "policy-thread",
+    "kind": "chat",
+    "description": "Positive: policy questions add retrieved context after the cached instruction block. A different policy each turn must not invalidate the cached prefix.",
+    "turns": [
+      "What is your return policy?",
+      "How long is the return window after an order is delivered?",
+      "Does the warranty cover accidental damage?"
+    ]
+  },
+  {
+    "id": "customer-thread",
+    "kind": "chat",
+    "description": "Positive: a customer lookup, then follow-ups on that customer's orders. Uses all three read tools on one growing prefix.",
+    "turns": [
+      "Look up customer CUS-1.",
+      "What items were in their order ORD-1003?",
+      "Is ORD-1003 eligible for a refund? Check eligibility only."
+    ]
+  },
+  {
+    "id": "eligibility-sweep",
+    "kind": "chat",
+    "description": "Positive, long thread: four eligibility checks that each return a different outcome (eligible, in transit, outside window, already refunded). Cache reads should grow with every turn.",
+    "turns": [
+      "Is ORD-1001 eligible for a refund? Check eligibility only.",
+      "Is ORD-1002 eligible for a refund? Check eligibility only.",
+      "Is ORD-1003 eligible for a refund? Check eligibility only.",
+      "Is ORD-1004 eligible for a refund? Check eligibility only."
+    ]
+  },
+  {
+    "id": "mixed-route-thread",
+    "kind": "chat",
+    "description": "Negative control for prefix stability: cheap-model chitchat turns are interleaved with main-agent lookups. The chitchat turns make no main-model calls, and they must not stop the later lookups from reading the cache.",
+    "turns": [
+      "Hi there!",
+      "Where is my order ORD-1001?",
+      "Thanks, that helps.",
+      "What is the shipping status of ORD-1002?"
+    ]
+  },
+  {
+    "id": "policy-then-lookup",
+    "kind": "chat",
+    "description": "Negative control for prefix stability: alternates policy turns, which carry retrieved context, with plain lookups, which carry none. The cached instruction block must stay identical either way.",
+    "turns": [
+      "How long does standard shipping take?",
+      "What is the shipping status of ORD-1002?",
+      "Can express shipping go to a P.O. box?"
+    ]
+  },
+  {
+    "id": "single-cold-turn",
+    "kind": "chat",
+    "description": "Baseline: one cold turn on a fresh thread. Only the tool-loop follow-up call inside the turn can read the cache, so savings should be small. It is a lower bound for comparison, not a failure.",
+    "turns": [
+      "Look up order ORD-1004."
+    ]
+  },
+  {
+    "id": "after-summary",
+    "kind": "summarized",
+    "description": "Positive: a long order history is summarized before the measured turns. The summary becomes part of the prefix and should be cached across both lookups.",
+    "seed": [
+      {
+        "role": "human",
+        "content": "I need help with two orders. ORD-1001 was delivered about two weeks ago and cost $49.99. ORD-1002 shipped yesterday, is still in transit, and cost $129.00. Please keep both ids in mind."
+      },
+      {
+        "role": "ai",
+        "content": "I have ORD-1001 (delivered, $49.99, customer CUS-1) and ORD-1002 (in transit, $129.00, customer CUS-2). Tell me which one you want me to look up."
+      },
+      {
+        "role": "human",
+        "content": "Start with ORD-1001. I want the carrier status, the items in the box, and whether it is still inside the return window. Do not issue a refund. I only want the facts from the order record."
+      },
+      {
+        "role": "ai",
+        "content": "ORD-1001 is a delivered order for CUS-1. The return window is still open. I have not issued a refund and I have not sent an email. ORD-1002 remains in transit and is a separate order."
+      },
+      {
+        "role": "human",
+        "content": "Thanks. For ORD-1002, remind me of the tracking picture: it shipped yesterday, the carrier still has it, and the total was $129.00. I will ask about shipping again after this note."
+      },
+      {
+        "role": "ai",
+        "content": "Noted. ORD-1002 shipped yesterday, is in transit, totals $129.00, and belongs to CUS-2. ORD-1001 stays the delivered $49.99 order for CUS-1. No refund has been requested."
+      },
+      {
+        "role": "human",
+        "content": "Also remember the guest order ORD-1004 was already refunded, and ORD-1003 was delivered long ago so it is outside the return window. I am not asking you to change either of those."
+      },
+      {
+        "role": "ai",
+        "content": "Remembered. ORD-1004 is already refunded. ORD-1003 is outside the return window. The open questions are still ORD-1001, which was delivered, and ORD-1002, which is in transit."
+      },
+      {
+        "role": "human",
+        "content": "Please hold that summary. The next thing I ask should use the order tools, not a refund and not an email. I will ask for shipping status and then an eligibility check."
+      },
+      {
+        "role": "ai",
+        "content": "Understood. I will wait for a lookup. ORD-1001 is the delivered order. ORD-1002 is the in-transit order. I will not draft a refund or an email unless you ask for one explicitly."
+      },
+      {
+        "role": "human",
+        "content": "One more note before the next question: the customer on the delivered order is CUS-1, and the in-transit order is CUS-2. Keep those ids with the order ids when you summarize this chat."
+      },
+      {
+        "role": "ai",
+        "content": "Saved. ORD-1001 belongs to CUS-1 and was delivered. ORD-1002 belongs to CUS-2 and is in transit. ORD-1003 is outside the window. ORD-1004 is already refunded. Ready for the next lookup."
+      }
+    ],
+    "turns": [
+      "What is the shipping status of ORD-1002?",
+      "Is ORD-1001 eligible for a refund? Check eligibility only."
+    ]
+  },
+  {
+    "id": "after-summary-customers",
+    "kind": "summarized",
+    "description": "Positive: a customer-focused history, including a policy aside, is summarized first. Then come a customer lookup and an order lookup that rely on the summarized ids.",
+    "seed": [
+      {
+        "role": "human",
+        "content": "I'm reviewing accounts today. Start with CUS-2, Jordan Lee. They have one order, ORD-1002, a pair of tote bags for $129.00 that is still in transit."
+      },
+      {
+        "role": "ai",
+        "content": "Got it. CUS-2 is Jordan Lee with ORD-1002: two tote bags, $129.00, in transit. Tell me when you want me to look up the live record."
+      },
+      {
+        "role": "human",
+        "content": "Next is CUS-1, Alex Rivera. Alex has ORD-1001, a ceramic mug for $49.99 delivered about two weeks ago, and ORD-1003, a high-value watch for $899.00 delivered about four months ago."
+      },
+      {
+        "role": "ai",
+        "content": "Noted. CUS-1 is Alex Rivera with ORD-1001 (ceramic mug, $49.99, delivered recently) and ORD-1003 (watch, $899.00, delivered about four months ago, so likely outside the 30 day window)."
+      },
+      {
+        "role": "human",
+        "content": "Quick policy aside: standard shipping is 5 to 7 business days, and orders over $50 ship free. I don't need you to look that up, just keep it in mind."
+      },
+      {
+        "role": "ai",
+        "content": "Understood. Standard shipping is 5 to 7 business days and free over $50. That means ORD-1002 at $129.00 qualified for free standard shipping."
+      },
+      {
+        "role": "human",
+        "content": "Last, the guest account CUS-GUEST placed ORD-1004 for three pairs of socks at $24.00. That one has already been refunded, so leave it alone."
+      },
+      {
+        "role": "ai",
+        "content": "Recorded. CUS-GUEST has ORD-1004 (socks, $24.00, already refunded). I won't touch it. I'm not drafting any refunds or emails during this review."
+      },
+      {
+        "role": "human",
+        "content": "Good. From here on I'll ask you to pull live records with the lookup tools so we can compare them to these notes. Keep every customer and order id paired correctly."
+      },
+      {
+        "role": "ai",
+        "content": "Ready. CUS-1 has ORD-1001 and ORD-1003. CUS-2 has ORD-1002. CUS-GUEST has ORD-1004. Ask for any live record and I'll look it up."
+      }
+    ],
+    "turns": [
+      "Look up customer CUS-2.",
+      "Now pull the live order record for ORD-1003."
+    ]
+  }
+]

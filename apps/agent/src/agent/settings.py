@@ -13,8 +13,13 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
 
     # OpenRouter model ids. Swap either slug without changing code.
-    cheap_model: str = "openai/gpt-4o-mini"
-    main_model: str = "anthropic/claude-haiku-4.5"
+    cheap_model: str = "anthropic/claude-haiku-5.5"
+    main_model: str = "anthropic/claude-sonnet-5.5"
+    # Main-agent prompt caching. Off sends a normal request. On sends session_id,
+    # a soft provider pin, and cache_control for Anthropic and Google models.
+    prompt_cache_enabled: bool = False
+    prompt_cache_ttl: str = "5m"  # 5m | 1h
+    prompt_cache_provider: str = "anthropic"
     context_token_budget: int = 128_000
     summarize_threshold_ratio: float = 0.7
     keep_recent_messages: int = 8
@@ -31,8 +36,6 @@ class Settings(BaseSettings):
     langsmith_tracing: bool = False
     langsmith_api_key: str | None = None
     langsmith_project: str = "support-agent"
-    chat_input_usd_per_million: float | None = None
-    chat_output_usd_per_million: float | None = None
 
 
 settings = Settings()

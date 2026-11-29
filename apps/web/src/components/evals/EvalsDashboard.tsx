@@ -11,9 +11,12 @@ import {
   formatValue,
   headline,
   metricGroups,
+  missingNote,
   paramsLabel,
   sameParams,
   suiteInfo,
+  updateUrl,
+  urlParam,
   when,
 } from './model';
 
@@ -49,16 +52,36 @@ export function EvalsDashboard() {
   const [now, setNow] = useState(() => Date.now());
   const [rag, setRag] = useState<RagSettings>({ answer: true, judge: true, limit: null });
   const [tools, setTools] = useState<ToolSettings>({ n: 5, k: 5 });
-  const tabRefs = useRef<Record<Suite, HTMLButtonElement | null>>({ rag: null, agent_tools: null, agent_safety: null });
+  const tabRefs = useRef<Record<Suite, HTMLButtonElement | null>>({
+    rag: null,
+    agent_tools: null,
+    agent_safety: null,
+    agent_cache: null,
+  });
+  // The suite whose list was requested last. A response for an older suite must
+  // not replace the history of the tab the user is looking at.
+  const listedSuite = useRef<Suite>(suite);
+  const runsRef = useRef(runs);
+  runsRef.current = runs;
+  // Run id from the page URL, used once for the first list that loads.
+  const linkedRun = useRef<string | null>(null);
 
   useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get('suite');
+    const fromUrl = urlParam('suite');
     if (fromUrl && SUITES.some((item) => item.id === fromUrl)) setSuite(fromUrl as Suite);
+    linkedRun.current = urlParam('run');
   }, []);
 
+  useEffect(() => {
+    if (!selectedId || urlParam('run') === selectedId) return;
+    updateUrl({ run: selectedId, case: null });
+  }, [selectedId]);
+
   const loadRuns = useCallback(async (target: Suite) => {
+    listedSuite.current = target;
     const rows = await api<EvalRun[]>(`/evals/${target}/runs?limit=30`);
-    setRuns(rows);
+    if (listedSuite.current !== target) return rows;
+    setRuns(rows.filter((row) => row.suite === target));
     setLoadError(null);
     return rows;
   }, []);
@@ -71,7 +94,10 @@ export function EvalsDashboard() {
     setStartError(null);
     loadRuns(suite)
       .then((rows) => {
-        if (!cancelled) setSelectedId(rows[0]?.id ?? null);
+        if (cancelled) return;
+        const linked = linkedRun.current;
+        linkedRun.current = null;
+        setSelectedId(linked ?? rows.find((row) => row.suite === suite)?.id ?? null);
       })
       .catch((error: unknown) => {
         if (!cancelled) {
@@ -86,18 +112,41 @@ export function EvalsDashboard() {
 
   useEffect(() => {
     if (!selectedId) return;
+    const id = selectedId;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
+    function showLatestInstead(id: string) {
+      const remaining = (runsRef.current ?? []).filter((row) => row.id !== id && row.suite === suite);
+      runsRef.current = remaining;
+      setLoadError(null);
+      setDetail((current) => (current?.id === id ? null : current));
+      setRuns(remaining);
+      setSelectedId((current) => (current === id ? (remaining[0]?.id ?? null) : current));
+    }
+
     async function tick() {
       try {
-        const run = await api<EvalRun>(`/evals/${suite}/runs/${selectedId}`);
+        const run = await api<EvalRun>(`/evals/${suite}/runs/${id}`);
         if (cancelled) return;
+        // A run from another suite is not this tab's history.
+        if (run.suite !== suite) {
+          showLatestInstead(id);
+          return;
+        }
+        setLoadError(null);
         setDetail(run);
         setRuns((rows) => rows?.map((row) => (row.id === run.id ? { ...row, ...run, result: undefined } : row)) ?? rows);
         if (run.status === 'running') timer = setTimeout(tick, 2000);
       } catch (error) {
-        if (!cancelled) setLoadError(error instanceof Error ? error.message : 'Could not load the run');
+        if (cancelled) return;
+        const message = error instanceof Error ? error.message : 'Could not load the run';
+        // The id belongs to another suite, or the run was deleted.
+        if (/not found/i.test(message)) {
+          showLatestInstead(id);
+          return;
+        }
+        setLoadError(message);
       }
     }
 
@@ -125,10 +174,13 @@ export function EvalsDashboard() {
   }, [anyRunning]);
 
   function selectSuite(next: Suite) {
+    if (next === suite) return;
     setSuite(next);
-    const url = new URL(window.location.href);
-    url.searchParams.set('suite', next);
-    window.history.replaceState(null, '', url);
+    setSelectedId(null);
+    setDetail(null);
+    setLoadError(null);
+    linkedRun.current = null;
+    updateUrl({ suite: next, run: null, case: null });
   }
 
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
@@ -164,12 +216,13 @@ export function EvalsDashboard() {
   }
 
   const info = suiteInfo(suite);
-  const selected = detail && detail.id === selectedId ? detail : null;
+  const history = runs?.filter((row) => row.suite === suite) ?? null;
+  const selected = detail && detail.id === selectedId && detail.suite === suite ? detail : null;
   const previous = useMemo(() => {
-    if (!selected || !runs) return null;
-    const index = runs.findIndex((row) => row.id === selected.id);
-    return runs.slice(index + 1).find((row) => row.status === 'done' && sameParams(row, selected)) ?? null;
-  }, [runs, selected]);
+    if (!selected || !history) return null;
+    const index = history.findIndex((row) => row.id === selected.id);
+    return history.slice(index + 1).find((row) => row.status === 'done' && sameParams(row, selected)) ?? null;
+  }, [history, selected]);
 
   return (
     <div className="evals">
@@ -271,6 +324,11 @@ export function EvalsDashboard() {
               {suite === 'agent_safety' ? (
                 <p className="field-help">No settings. Every case in the dataset runs once.</p>
               ) : null}
+              {suite === 'agent_cache' ? (
+                <p className="field-help">
+                  No settings. Every scenario runs twice, caching off then on. TTL and provider come from the agent env.
+                </p>
+              ) : null}
               <div className="run-actions">
                 <button className="btn btn-accent" type="submit" disabled={starting || anyRunning}>
                   <PlayIcon />
@@ -293,7 +351,7 @@ export function EvalsDashboard() {
               <span className="skeleton w-90" />
               <span className="skeleton w-70" />
             </div>
-          ) : runs.length === 0 && !loadError ? (
+          ) : !history?.length && !loadError && !selectedId ? (
             <section className="panel empty-runs">
               <div className="empty-icon" aria-hidden="true"><ChartIcon /></div>
               <h2>No runs yet</h2>
@@ -301,7 +359,7 @@ export function EvalsDashboard() {
             </section>
           ) : selected ? (
             <RunView key={selected.id} run={selected} previous={previous} now={now} />
-          ) : selectedId ? (
+          ) : selectedId && !loadError ? (
             <div className="panel skeleton-panel" aria-busy="true" aria-label="Loading run">
               <span className="skeleton w-40" />
               <span className="skeleton w-90" />
@@ -312,11 +370,11 @@ export function EvalsDashboard() {
         <aside className="panel history" aria-labelledby="history-title">
           <div className="eval-section-head">
             <h2 id="history-title">Run history</h2>
-            {runs?.length ? <span className="seg-count">{runs.length}</span> : null}
+            {history?.length ? <span className="seg-count">{history.length}</span> : null}
           </div>
-          {runs && runs.length > 0 ? (
+          {history && history.length > 0 ? (
             <ul className="history-list">
-              {runs.map((row) => {
+              {history.map((row) => {
                 const top = headline(row);
                 return (
                   <li key={row.id}>
@@ -359,6 +417,17 @@ function RunView({ run, previous, now }: { run: EvalRun; previous: EvalRun | nul
   const summary = run.summary ?? {};
   const langsmith = (run.result?.langsmith ?? null) as { uploaded?: boolean; project?: string; reason?: string } | null;
   const pct = run.total ? Math.min(100, Math.round((run.done / run.total) * 100)) : 0;
+  const [metricsOpen, setMetricsOpen] = useState(true);
+  const [closedGroups, setClosedGroups] = useState<Set<string>>(() => new Set());
+
+  function toggleGroup(title: string) {
+    setClosedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(title)) next.delete(title);
+      else next.add(title);
+      return next;
+    });
+  }
 
   return (
     <>
@@ -376,7 +445,21 @@ function RunView({ run, previous, now }: { run: EvalRun; previous: EvalRun | nul
               </span>
             </p>
           </div>
-          <StatusPill run={run} />
+          <div className="run-view-actions">
+            <StatusPill run={run} />
+            {run.status === 'done' ? (
+              <button
+                type="button"
+                className="collapse-btn"
+                aria-expanded={metricsOpen}
+                aria-controls="run-metrics"
+                onClick={() => setMetricsOpen((value) => !value)}
+              >
+                <ChevronIcon />
+                {metricsOpen ? 'Hide metrics' : 'Show metrics'}
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {run.status === 'running' ? (
@@ -392,7 +475,7 @@ function RunView({ run, previous, now }: { run: EvalRun; previous: EvalRun | nul
               <span style={{ width: `${Math.max(pct, 2)}%` }} />
             </div>
             <p className="progress-text">
-              <strong>{run.done} of {run.total}</strong> {run.suite === 'agent_tools' ? 'attempts' : 'cases'} finished.
+              <strong>{run.done} of {run.total}</strong> {run.suite === 'agent_tools' ? 'attempts' : run.suite === 'agent_cache' ? 'turns' : 'cases'} finished.
               Results appear when the run completes. You can leave this page; the run keeps going.
             </p>
           </div>
@@ -404,33 +487,53 @@ function RunView({ run, previous, now }: { run: EvalRun; previous: EvalRun | nul
           </p>
         ) : null}
 
-        {run.status === 'done' ? (
-          <div className="metric-groups">
-            {groups.map((group) => (
-              <div key={group.title} className="metric-group">
-                <h3 className="group-title">{group.title}</h3>
-                <div className="metric-grid">
-                  {group.metrics.map((metric) => {
-                    const value = summary[metric.key];
-                    const change = previous ? delta(value, previous.summary?.[metric.key], metric) : null;
-                    const ratio = metric.format === 'pct' || metric.format === 'score';
-                    return (
-                      <div key={metric.key} className="metric">
-                        <span className="metric-label">{metric.label}</span>
-                        <span className="metric-value">{formatValue(value, metric.format)}</span>
-                        {ratio && value != null ? (
-                          <span className="metric-bar" aria-hidden="true">
-                            <span style={{ width: `${Math.round(value * 100)}%` }} />
-                          </span>
-                        ) : null}
-                        {change ? <span className={`delta delta-${change.tone}`}>{change.text}</span> : null}
-                        <span className="metric-hint">{metric.hint}</span>
-                      </div>
-                    );
-                  })}
+        {run.status === 'done' && metricsOpen ? (
+          <div className="metric-groups" id="run-metrics">
+            {groups.map((group, groupIndex) => {
+              const groupOpen = !closedGroups.has(group.title);
+              const groupId = `metric-group-${groupIndex}`;
+              return (
+                <div key={group.title} className="metric-group">
+                  <h3 className="group-title">
+                    <button
+                      type="button"
+                      className="group-toggle"
+                      aria-expanded={groupOpen}
+                      aria-controls={groupId}
+                      onClick={() => toggleGroup(group.title)}
+                    >
+                      <ChevronIcon />
+                      {group.title}
+                    </button>
+                  </h3>
+                  {groupOpen ? (
+                    <div className="metric-grid" id={groupId}>
+                      {group.metrics.map((metric) => {
+                        const value = summary[metric.key];
+                        const change = previous ? delta(value, previous.summary?.[metric.key], metric) : null;
+                        const ratio = metric.format === 'pct' || metric.format === 'score';
+                        return (
+                          <div key={metric.key} className="metric">
+                            <span className="metric-label">{metric.label}</span>
+                            <span className="metric-value">{formatValue(value, metric.format)}</span>
+                            {ratio && value != null ? (
+                              <span className="metric-bar" aria-hidden="true">
+                                <span style={{ width: `${Math.round(value * 100)}%` }} />
+                              </span>
+                            ) : null}
+                            {change ? <span className={`delta delta-${change.tone}`}>{change.text}</span> : null}
+                            <span className="metric-hint">{metric.hint}</span>
+                            {metric.missingKey && (summary[metric.missingKey] ?? 0) > 0 ? (
+                              <span className="metric-hint warn-text">{missingNote(summary[metric.missingKey]!)}</span>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </div>
-              </div>
-            ))}
+              );
+            })}
             <p className="compare-note">
               {previous
                 ? `Changes are against the run from ${when(previous.started_at)}, which used the same settings.`
@@ -496,6 +599,20 @@ function SuiteIcon({ suite }: { suite: Suite }) {
       </svg>
     );
   }
+  if (suite === 'agent_cache') {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M12 4.5v4M12 15.5v4M8.2 7.2 12 8.5l3.8-1.3M8.2 16.8 12 15.5l3.8 1.3"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <rect x="7" y="8.5" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
@@ -513,6 +630,14 @@ function PlayIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="toggle-chev">
+      <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

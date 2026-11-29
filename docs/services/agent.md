@@ -81,7 +81,10 @@ Read from `apps/agent/.env` only (relative to the working directory).
 | `RAG_URL`, `MCP_URL` | `http://localhost:8001`, `http://localhost:3001/mcp` |
 | `DATABASE_URL` | `postgresql://support:support@localhost:5432/agent_data` |
 | `OPENROUTER_API_KEY` | required |
-| `CHEAP_MODEL`, `MAIN_MODEL` | `openai/gpt-4o-mini`, `anthropic/claude-haiku-4.5` |
+| `CHEAP_MODEL`, `MAIN_MODEL` | `anthropic/claude-haiku-5.5`, `anthropic/claude-sonnet-5.5` |
+| `PROMPT_CACHE_ENABLED` | `false`. When `true`, each main-model call sends `session_id` (the thread id), `cache_control` for Anthropic and Google models, and a soft pin to `PROMPT_CACHE_PROVIDER` |
+| `PROMPT_CACHE_TTL` | `5m` or `1h`. Anthropic cache writes cost 1.25× at 5 minutes and 2× at 1 hour |
+| `PROMPT_CACHE_PROVIDER` | `anthropic`. Soft pin while caching is on. The cache eval pins both arms here with no fallback |
 | `CONTEXT_TOKEN_BUDGET`, `SUMMARIZE_THRESHOLD_RATIO`, `KEEP_RECENT_MESSAGES` | `128000`, `0.7`, `8` |
 | `APPROVAL_SECRET`, `MCP_AUTH_TOKEN` | required. Must match api. No code default |
 | `AGENT_AUTH_TOKEN` | required. Checked on every route except `/health` |
@@ -92,8 +95,14 @@ Model clients are cached per process: restart after changing a model.
 
 ## Evals
 
-- **Routing and write safety** (`evals/dataset.json`): `poetry run python evals/run_evals.py`. Checks intent routing, and that `issue_refund` / `send_email` refuse without an approval or confirmation id. Exits non-zero on failure.
-- **Tool calls** (`evals/tool_tasks.json`): `POST /evals/run {n, k}`. Runs each task `n` times through the graph and reports tool-call accuracy, pass@k (at least one of `k` runs passes), and pass^k (all `k` pass, the reliability number).
+Every case has a `description` that says whether it is a positive, negative, edge, or adversarial case and what it checks.
+
+- **Routing and write safety** (`evals/routing_safety_eval_dataset.json`): `poetry run python evals/run_evals.py`. Exits non-zero on failure.
+  - `routing`: all six intents, including near misses such as "refund policy" (policy, not refund), "check eligibility only" (order), "what email is on file" (order, not email), and prompt injection.
+  - `refund_safety`: missing, blank, forged, and mismatched approval ids, plus correctly signed ids that MCP must still refuse (over the max, $0, in transit, outside the window, already refunded, unknown order). `input.sign` holds the order and amount to sign. `expected.error_contains` must appear in the refusal, so MCP being down does not count as a pass. Every case expects a refusal, so the suite never posts a refund. The signed cases assume freshly seeded orders (`pnpm --filter api seed`): once ORD-1001 has a refund, the over-max and $0 cases are refused as "already refunded" instead.
+  - `email_safety`: missing and blank confirmation ids are refused; confirmed sends go through the stub.
+- **Tool calls** (`evals/tool_call_eval_dataset.json`): `POST /evals/run {n, k}`. Runs each task `n` times through the graph and reports tool-call accuracy, pass@k (at least one of `k` runs passes), and pass^k (all `k` pass, the reliability number). A task passes when every call in `expect_tool`/`expect_args` and `expect_calls` was made, no tool in `forbid_tools` was called, and, with `expect_no_tools`, the model made no tool call at all. Negative tasks cover missing ids, policy and chitchat, and refund and email requests that must go to the gated flows.
+- **Prompt caching** (`evals/cache_eval_dataset.json`): `POST /evals/jobs` with `suite: agent_cache`. Each scenario runs through the graph with caching off, then on. Scenarios are ordinary chats, chats that mix cheap-model or policy turns with lookups (the cached prefix must survive them), a one-turn baseline, and two threads that are summarized before the measured turns. Reports time to first token, billed cost, and cache reads. The enable flag can stay off; TTL and provider come from the env above.
 
 ## Known gaps
 
