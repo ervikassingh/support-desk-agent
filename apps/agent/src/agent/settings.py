@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     # OpenRouter model ids. Swap either slug without changing code.
     cheap_model: str = "anthropic/claude-haiku-5.5"
-    main_model: str = "z-ai/glm-5.3"
+    main_model: str = "anthropic/claude-sonnet-5.5"
     context_token_budget: int = 128_000
     summarize_threshold_ratio: float = 0.7
     keep_recent_messages: int = 8

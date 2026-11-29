@@ -67,7 +67,7 @@ Reads the root `.env`, then `apps/rag/.env` (later wins).
 | `RAG_AUTH_TOKEN` | required. Checked on every route except `/health`. Must match the api and the agent |
 | `UPLOADS_DIR` | `<repo>/data/uploads` |
 | `OPENROUTER_API_KEY` | required |
-| `MAIN_MODEL`, `JUDGE_MODEL` | `z-ai/glm-5.3`, `openai/gpt-6.1-terra` |
+| `MAIN_MODEL`, `JUDGE_MODEL` | `anthropic/claude-sonnet-5.5`, `openai/gpt-6.2-sol` |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIM` | `openai/text-embedding-3-small`, `1536` |
 | `CHUNK_TOKENS`, `CHUNK_OVERLAP` | `800`, `100` |
 | `CANDIDATE_K`, `RRF_K` | `50`, `60` |
