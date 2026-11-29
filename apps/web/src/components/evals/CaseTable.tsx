@@ -7,10 +7,17 @@ type RagRow = {
   id: string;
   question: string;
   relevance_source: 'labels' | 'judge';
-  expected?: { title: string; header_path: string }[];
+  kind?: string | null;
+  answerable?: boolean;
+  declined?: boolean;
+  stale_in_top_5?: boolean;
+  fact_recall?: number | null;
+  missing_facts?: (string | string[])[];
+  stale_facts_in_answer?: string[];
+  expected?: { title: string; header_path: string; contains?: string }[];
   reference_answer?: string | null;
   ranking: Record<string, number>;
-  retrieved: { title: string | null; header_path: string | null; score: number | null; relevant?: boolean }[];
+  retrieved: { title: string | null; header_path: string | null; version?: number | null; score: number | null; relevant?: boolean }[];
   answer?: string | null;
   refused?: boolean;
   e2e_ms?: number;
@@ -107,20 +114,29 @@ function build(run: EvalRun): { name: string; columns: Column[]; items: Item[] }
       ...(judged ? [{ label: 'Faithfulness' }] : []),
       ...(answered ? [{ label: 'Answer time', className: 'num right' }] : []),
     ];
-    const items = data.map((row) => ({
-      id: row.id,
-      failing: !row.ranking.hit_at_5,
-      title: row.question,
-      subtitle: `${row.id}${row.relevance_source === 'judge' ? ' · judged relevance' : ''}`,
-      cells: [
-        <Check key="hit" ok={row.ranking.hit_at_5 > 0} label={row.ranking.hit_at_5 > 0 ? 'Hit' : 'Miss'} />,
-        formatValue(row.ranking.recall_at_5, 'pct'),
-        <Bar key="ndcg" value={row.ranking.ndcg_at_10} />,
-        ...(judged ? [row.quality ? <Bar key="faith" value={row.quality.faithfulness} /> : <span key="faith" className="muted">—</span>] : []),
-        ...(answered ? [formatValue(row.e2e_ms, 'ms')] : []),
-      ],
-      detail: () => <RagDetail row={row} />,
-    }));
+    const items = data.map((row) => {
+      // Unanswerable questions have no relevant section; they pass by declining.
+      const unanswerable = row.answerable === false;
+      const blank = (key: string) => <span key={key} className="muted">—</span>;
+      return {
+        id: row.id,
+        failing: unanswerable ? row.declined === false : !row.ranking.hit_at_5,
+        title: row.question,
+        subtitle: `${row.id}${unanswerable ? ' · should decline' : ''}${row.stale_in_top_5 ? ' · stale version in top 5' : ''}${row.relevance_source === 'judge' ? ' · judged relevance' : ''}`,
+        cells: [
+          unanswerable
+            ? row.declined === undefined
+              ? blank('hit')
+              : <Check key="hit" ok={row.declined} label={row.declined ? 'Declined' : 'Answered'} />
+            : <Check key="hit" ok={row.ranking.hit_at_5 > 0} label={row.ranking.hit_at_5 > 0 ? 'Hit' : 'Miss'} />,
+          unanswerable ? blank('recall') : formatValue(row.ranking.recall_at_5, 'pct'),
+          unanswerable ? blank('ndcg') : <Bar key="ndcg" value={row.ranking.ndcg_at_10} />,
+          ...(judged ? [row.quality ? <Bar key="faith" value={row.quality.faithfulness} /> : blank('faith')] : []),
+          ...(answered ? [formatValue(row.e2e_ms, 'ms')] : []),
+        ],
+        detail: () => <RagDetail row={row} />,
+      };
+    });
     return { name: 'Question', columns, items };
   }
 
@@ -437,7 +453,7 @@ function RagDetail({ row }: { row: RagRow }) {
               <span className="rank">{index + 1}</span>
               <span className="ranked-text">
                 <strong>{doc.title ?? 'Untitled'}</strong>
-                <span>{doc.header_path ?? ''}</span>
+                <span>{doc.header_path ?? ''}{doc.version != null ? ` · v${doc.version}` : ''}</span>
               </span>
               {doc.relevant ? <span className="pill pill-ok">expected</span> : null}
             </li>
@@ -456,6 +472,14 @@ function RagDetail({ row }: { row: RagRow }) {
               Answer{row.refused ? <span className="pill pill-warn">refused</span> : null}
             </h3>
             <p className="answer-text">{row.answer || 'No answer.'}</p>
+            {row.missing_facts?.length ? (
+              <p className="detail-note warn-text">
+                Missing facts: {row.missing_facts.map((fact) => (Array.isArray(fact) ? fact.join(' or ') : fact)).join('; ')}
+              </p>
+            ) : null}
+            {row.stale_facts_in_answer?.length ? (
+              <p className="detail-note warn-text">Repeats old policy values: {row.stale_facts_in_answer.join('; ')}</p>
+            ) : null}
           </>
         ) : null}
         {row.reference_answer ? (

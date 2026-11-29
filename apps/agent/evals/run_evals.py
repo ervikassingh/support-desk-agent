@@ -34,13 +34,16 @@ async def main() -> int:
         if dataset_id is None:
             ds = client.create_dataset(dataset_name=ds_name, description="Minimal v1 evals")
             dataset_id = ds.id
-            for case in load_dataset():
-                client.create_example(
-                    inputs=case["input"],
-                    outputs=case["expected"],
-                    dataset_id=dataset_id,
-                    metadata={"tag": case["tag"], "id": case["id"]},
-                )
+        known = {(ex.metadata or {}).get("id") for ex in client.list_examples(dataset_id=dataset_id)}
+        for case in load_dataset():
+            if case["id"] in known:
+                continue
+            client.create_example(
+                inputs=case["input"],
+                outputs=case["expected"],
+                dataset_id=dataset_id,
+                metadata={"tag": case["tag"], "id": case["id"], "description": case.get("description")},
+            )
         print(f"LangSmith dataset ready: {ds_name} ({dataset_id})")
     except Exception as exc:  # noqa: BLE001
         print(f"LangSmith upload skipped: {exc}")

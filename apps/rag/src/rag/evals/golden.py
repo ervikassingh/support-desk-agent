@@ -42,9 +42,9 @@ def _try_ragas() -> list[dict] | None:
         print("OPENROUTER_API_KEY is not set.")
         return None
     docs = [
-        Document(page_content=_markdown(policy), metadata={"title": policy["title"]})
+        Document(page_content=_markdown(policy.title, policy.current), metadata={"title": policy.title})
         for policy in POLICIES
-        if policy["format"] in {"md", "txt"}
+        if policy.format in {"md", "txt"}
     ]
     chat = ChatOpenAI(
         model=settings.judge_model,

@@ -35,6 +35,13 @@ def test_relevance_flags_match_title_and_header_once():
     assert relevance_flags(documents, labels, 10) == [1, 0, 0]
 
 
+def test_relevance_flags_with_contains_pick_the_current_version():
+    old = {"title": "Refunds", "header_path": "Refunds > Restocking fee", "content": "minus a 15% restocking fee"}
+    new = {"title": "Refunds", "header_path": "Refunds > Restocking fee", "content": "minus a 10%\nrestocking fee"}
+    labels = [{"title": "Refunds", "header_path": "Refunds > Restocking fee", "contains": "minus a 10% restocking fee"}]
+    assert relevance_flags([old, new], labels, 10) == [0, 1]
+
+
 def test_fusion_and_version_collapse():
     rows = [
         {"id": "old", "content_hash": "h", "version": 1},

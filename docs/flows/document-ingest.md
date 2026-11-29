@@ -37,4 +37,4 @@ sequenceDiagram
 - rag owns the document rows and storage layout; api only writes the bytes to the path rag reserved. They must share the `data/uploads` directory.
 - The job id is the document id, so a repeated enqueue is a no-op. Failed jobs retry 3 times with backoff, then the row is marked `failed` with the error.
 - Re-uploading the same file name or URL creates a new version; old versions stay searchable.
-- `poetry run rag-seed --ingest` skips api and Redis and ingests the seed corpus directly.
+- `poetry run rag-seed --ingest` skips api and Redis and ingests the seed corpus directly, older versions first so each current file ends up as the newest version. Add `--fresh` to delete the seed documents first; without it, an existing document only gets the current file, and only when it changed.

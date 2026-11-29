@@ -1,0 +1,23 @@
+# Shipping
+
+Effective January 1, 2025.
+
+## Destinations
+
+We ship to the United States and Canada.
+
+## Canada
+
+Orders to Canada arrive in 7 to 12 business days. Duties are paid by the customer.
+
+## Standard
+
+Standard shipping takes 5 to 7 business days and costs $4.99.
+
+## Express
+
+Express shipping takes 2 business days and is unavailable for P.O. boxes.
+
+## Free shipping
+
+Orders over $35 ship free with standard shipping.

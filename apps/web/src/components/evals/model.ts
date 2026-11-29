@@ -78,7 +78,7 @@ export function metricGroups(suite: Suite, params: Record<string, unknown>): Met
       {
         title: 'Retrieval',
         metrics: [
-          { key: 'hit_at_5', label: 'Hit@5', hint: 'Questions with a relevant chunk in the top 5', format: 'pct', better: 'higher' },
+          { key: 'hit_at_5', label: 'Hit@5', hint: 'Answerable questions with a relevant chunk in the top 5', format: 'pct', better: 'higher' },
           { key: 'recall_at_5', label: 'Recall@5', hint: 'Share of expected sections found in the top 5', format: 'pct', better: 'higher' },
           { key: 'precision_at_5', label: 'Precision@5', hint: 'Share of the top 5 that is relevant; at most 20% when one section is expected', format: 'pct', better: 'higher' },
           { key: 'mrr_at_10', label: 'MRR@10', hint: 'How high the first relevant chunk ranks', format: 'score', better: 'higher' },
@@ -86,8 +86,27 @@ export function metricGroups(suite: Suite, params: Record<string, unknown>): Met
           { key: 'ndcg_at_10', label: 'nDCG@10', hint: 'Ranking quality, rewarding relevant chunks near the top', format: 'score', better: 'higher' },
         ],
       },
+      {
+        title: 'Versions',
+        metrics: [
+          { key: 'stale_in_top_5_rate', label: 'Stale version in top 5', hint: 'Questions on changed sections where an older version of the section ranked in the top 5', format: 'pct', better: 'lower' },
+          ...(params.answer !== false
+            ? [
+                { key: 'fact_recall', label: 'Fact recall', hint: 'Required facts (amounts, days, limits) found in the answer', format: 'pct' as const, better: 'higher' as const },
+                { key: 'stale_answer_rate', label: 'Stale facts in answer', hint: 'Answers that repeat a value from an older version of the policy', format: 'pct' as const, better: 'lower' as const },
+              ]
+            : []),
+        ],
+      },
     ];
     if (params.answer !== false) {
+      groups.push({
+        title: 'Declining',
+        metrics: [
+          { key: 'decline_accuracy', label: 'Declined when unanswerable', hint: 'Questions the policies cannot answer where the answer said it does not know', format: 'pct', better: 'higher' },
+          { key: 'false_refusal_rate', label: 'False refusals', hint: 'Answerable questions where the answer said it does not know', format: 'pct', better: 'lower' },
+        ],
+      });
       if (params.judge !== false) {
         groups.push({
           title: 'Answer quality',

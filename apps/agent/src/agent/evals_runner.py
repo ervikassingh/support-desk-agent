@@ -38,6 +38,19 @@ def call_matches(calls: list[dict[str, Any]], tool: str, args: dict[str, Any]) -
     return False
 
 
+def task_passes(calls: list[dict[str, Any]], task: dict[str, Any]) -> bool:
+    """Every expected call made, no forbidden tool used, and no calls at all when none are expected."""
+    expected = list(task.get("expect_calls") or [])
+    if task.get("expect_tool"):
+        expected.insert(0, {"tool": task["expect_tool"], "args": task.get("expect_args") or {}})
+    if not all(call_matches(calls, item["tool"], item.get("args") or {}) for item in expected):
+        return False
+    forbidden = set(task.get("forbid_tools") or [])
+    if any(call["name"] in forbidden for call in calls):
+        return False
+    return not (task.get("expect_no_tools") and calls)
+
+
 def usage_of(state: dict[str, Any]) -> tuple[int, int]:
     prompt = 0
     completion = 0
@@ -76,7 +89,7 @@ async def run_agent_evals(
             prompt, completion = usage_of(state)
             runs.append(
                 {
-                    "ok": call_matches(calls, task["expect_tool"], task.get("expect_args") or {}),
+                    "ok": task_passes(calls, task),
                     "tool_calls": calls,
                     "latency_ms": elapsed_ms,
                     "prompt_tokens": prompt,

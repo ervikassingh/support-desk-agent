@@ -71,12 +71,8 @@ async def issue_refund(
     reason: str | None = None,
 ) -> dict:
     """Write tool — only call from post-HITL graph nodes."""
-    return await call_mcp_tool(
-        "issue_refund",
-        {
-            "order_id": order_id,
-            "amount": amount,
-            "approval_id": approval_id,
-            "reason": reason,
-        },
-    )
+    arguments: dict = {"order_id": order_id, "amount": amount, "approval_id": approval_id}
+    # The MCP schema has reason as optional, not nullable; null fails validation.
+    if reason is not None:
+        arguments["reason"] = reason
+    return await call_mcp_tool("issue_refund", arguments)
