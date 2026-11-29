@@ -8,6 +8,7 @@ from langchain_core.messages import HumanMessage, RemoveMessage, SystemMessage
 
 from agent.graph.state import AgentState
 from agent.models import get_cheap_model
+from agent.prompt_cache import summary_limits
 from agent.settings import settings
 
 
@@ -31,7 +32,8 @@ async def summarize_if_needed(state: AgentState) -> dict[str, Any]:
 
     messages = list(state.get("messages") or [])
     token_count = _estimate_tokens(messages)
-    threshold = int(settings.context_token_budget * settings.summarize_threshold_ratio)
+    budget, ratio = summary_limits()
+    threshold = int(budget * ratio)
     if token_count < threshold or len(messages) <= settings.keep_recent_messages + 1:
         return {"token_count": token_count}
 

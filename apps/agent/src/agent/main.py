@@ -98,7 +98,7 @@ class EvalRequest(BaseModel):
 
 
 class EvalJobRequest(BaseModel):
-    suite: Literal["agent_tools", "agent_safety"]
+    suite: Literal["agent_tools", "agent_safety", "agent_cache"]
     n: int = Field(default=5, ge=1, le=10)
     k: int = Field(default=5, ge=1, le=10)
 
@@ -329,6 +329,19 @@ async def evals_job_start(body: EvalJobRequest) -> dict[str, Any]:
 
         async def job(progress):
             return await run_agent_evals(g, n=body.n, k=body.k, on_progress=progress)
+    elif body.suite == "agent_cache":
+        g = _require_graph()
+        from agent.evals_cache import measured_turns, run_cache_evals
+
+        params = {
+            "ttl": settings.prompt_cache_ttl,
+            "provider": settings.prompt_cache_provider,
+            "model": settings.main_model,
+        }
+        total = measured_turns() * 2
+
+        async def job(progress):
+            return await run_cache_evals(g, on_progress=progress)
     else:
         from agent.evals_safety import load_dataset, run_safety_evals
 
@@ -346,7 +359,7 @@ async def evals_job_start(body: EvalJobRequest) -> dict[str, Any]:
 
 @app.get("/evals/jobs")
 async def evals_job_list(
-    suite: Literal["agent_tools", "agent_safety"],
+    suite: Literal["agent_tools", "agent_safety", "agent_cache"],
     limit: int = Query(default=20, ge=1, le=100),
 ) -> list[dict[str, Any]]:
     _require_eval_storage()

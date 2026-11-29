@@ -31,6 +31,39 @@ type ToolRow = {
   [key: string]: unknown;
 };
 
+type CacheCall = {
+  ttft_any_ms?: number | null;
+  ttft_text_ms?: number | null;
+  prompt_tokens?: number;
+  cached_tokens?: number;
+  cache_write_tokens?: number;
+  cost_usd?: number | null;
+  provider?: string | null;
+  generation_id?: string | null;
+  cost_error?: string;
+};
+type CacheTurn = { message: string; e2e_ms?: number; error?: string; calls: CacheCall[] };
+type CacheArm = {
+  ttft_any_ms: number | null;
+  ttft_text_ms: number | null;
+  e2e_ms: number | null;
+  cost_usd: number | null;
+  cached_tokens: number;
+  cache_write_tokens: number;
+  cache_hit_rate: number;
+  calls: number;
+  providers: string[];
+  error: string | null;
+  turns: CacheTurn[];
+};
+type CacheRow = {
+  id: string;
+  kind: 'chat' | 'summarized';
+  failing: boolean;
+  off: CacheArm;
+  on: CacheArm;
+};
+
 type SafetyRow = {
   id: string;
   tag: string;
@@ -62,6 +95,12 @@ export function CaseTable({ run }: { run: EvalRun }) {
     rows = data.map((row) => ({ id: row.id, failing: row.correct < row.n }));
     body = (visible) => (
       <ToolTable rows={data.filter((r) => visible.has(r.id))} k={k} open={open} onToggle={toggle} />
+    );
+  } else if (run.suite === 'agent_cache') {
+    const data = (result.cases as CacheRow[] | undefined) ?? [];
+    rows = data.map((row) => ({ id: row.id, failing: row.failing }));
+    body = (visible) => (
+      <CacheTable rows={data.filter((r) => visible.has(r.id))} open={open} onToggle={toggle} />
     );
   } else {
     const data = (result.cases as SafetyRow[] | undefined) ?? [];
@@ -313,6 +352,98 @@ function ToolTable({ rows, k, open, onToggle }: { rows: ToolRow[]; k: number; op
         })}
       </tbody>
     </table>
+  );
+}
+
+function CacheTable({ rows, open, onToggle }: { rows: CacheRow[]; open: string | null; onToggle: (id: string) => void }) {
+  return (
+    <table className="case-table">
+      <thead>
+        <tr>
+          <th scope="col">Scenario</th>
+          <th scope="col">Kind</th>
+          <th scope="col">First token off</th>
+          <th scope="col">First token on</th>
+          <th scope="col">Cost off</th>
+          <th scope="col">Cost on</th>
+          <th scope="col">Cached</th>
+          <th scope="col">Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const isOpen = open === row.id;
+          return (
+            <Fragment key={row.id}>
+              <tr className={isOpen ? 'is-open' : undefined}>
+                <td className="q-cell">
+                  <ExpandButton id={row.id} open={isOpen} onToggle={onToggle}>
+                    <span className="q-text">{row.id}</span>
+                  </ExpandButton>
+                </td>
+                <td><span className="pill pill-neutral">{row.kind === 'summarized' ? 'After summary' : 'Chat'}</span></td>
+                <td className="num">{formatValue(row.off.ttft_any_ms, 'ms')}</td>
+                <td className="num">{formatValue(row.on.ttft_any_ms, 'ms')}</td>
+                <td className="num">{formatValue(row.off.cost_usd, 'usd')}</td>
+                <td className="num">{formatValue(row.on.cost_usd, 'usd')}</td>
+                <td className="num">{formatValue(row.on.cached_tokens, 'int')}</td>
+                <td><Check ok={!row.failing} label={row.failing ? 'Miss' : 'Ok'} /></td>
+              </tr>
+              {isOpen ? (
+                <tr className="detail-row" id={`case-${row.id}`}>
+                  <td colSpan={8}>
+                    <div className="detail-grid">
+                      <CacheArmDetail title="Cache off" arm={row.off} />
+                      <CacheArmDetail title="Cache on" arm={row.on} />
+                    </div>
+                  </td>
+                </tr>
+              ) : null}
+            </Fragment>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function CacheArmDetail({ title, arm }: { title: string; arm: CacheArm }) {
+  return (
+    <div>
+      <h3 className="detail-title">{title}</h3>
+      {arm.error ? <p className="status-banner error">{arm.error}</p> : null}
+      <p className="muted">
+        {arm.calls} calls
+        {arm.providers.length ? ` · ${arm.providers.join(', ')}` : ''}
+        {` · hit ${formatValue(arm.cache_hit_rate, 'pct')}`}
+      </p>
+      <ol className="attempts">
+        {arm.turns.map((turn, index) => (
+          <li key={index}>
+            <span className="attempt-head">
+              <span className="rank">{index + 1}</span>
+              <span className="q-text">{turn.message}</span>
+              <span className="muted">{formatValue(turn.e2e_ms, 'ms')}</span>
+            </span>
+            {turn.error ? <span className="muted">{turn.error}</span> : null}
+            {turn.calls.map((call, callIndex) => (
+              <code className="calls" key={callIndex}>
+                {[
+                  `ttft ${formatValue(call.ttft_any_ms, 'ms')}`,
+                  `text ${formatValue(call.ttft_text_ms, 'ms')}`,
+                  `prompt ${formatValue(call.prompt_tokens, 'int')}`,
+                  `read ${formatValue(call.cached_tokens, 'int')}`,
+                  `write ${formatValue(call.cache_write_tokens, 'int')}`,
+                  `cost ${formatValue(call.cost_usd, 'usd')}`,
+                  call.provider ?? '',
+                  call.cost_error ?? '',
+                ].filter(Boolean).join(' · ')}
+              </code>
+            ))}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

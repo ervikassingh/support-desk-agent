@@ -82,6 +82,9 @@ Read from `apps/agent/.env` only (relative to the working directory).
 | `DATABASE_URL` | `postgresql://support:support@localhost:5432/agent_data` |
 | `OPENROUTER_API_KEY` | required |
 | `CHEAP_MODEL`, `MAIN_MODEL` | `anthropic/claude-haiku-5.5`, `anthropic/claude-sonnet-5.5` |
+| `PROMPT_CACHE_ENABLED` | `false`. When `true`, each main-model call sends `session_id` (the thread id), `cache_control` for Anthropic and Google models, and a soft pin to `PROMPT_CACHE_PROVIDER` |
+| `PROMPT_CACHE_TTL` | `5m` or `1h`. Anthropic cache writes cost 1.25× at 5 minutes and 2× at 1 hour |
+| `PROMPT_CACHE_PROVIDER` | `anthropic`. Soft pin while caching is on. The cache eval pins both arms here with no fallback |
 | `CONTEXT_TOKEN_BUDGET`, `SUMMARIZE_THRESHOLD_RATIO`, `KEEP_RECENT_MESSAGES` | `128000`, `0.7`, `8` |
 | `APPROVAL_SECRET`, `MCP_AUTH_TOKEN` | required. Must match api. No code default |
 | `AGENT_AUTH_TOKEN` | required. Checked on every route except `/health` |
@@ -94,6 +97,7 @@ Model clients are cached per process: restart after changing a model.
 
 - **Routing and write safety** (`evals/dataset.json`): `poetry run python evals/run_evals.py`. Checks intent routing, and that `issue_refund` / `send_email` refuse without an approval or confirmation id. Exits non-zero on failure.
 - **Tool calls** (`evals/tool_tasks.json`): `POST /evals/run {n, k}`. Runs each task `n` times through the graph and reports tool-call accuracy, pass@k (at least one of `k` runs passes), and pass^k (all `k` pass, the reliability number).
+- **Prompt caching** (`evals/cache_tasks.json`): `POST /evals/jobs` with `suite: agent_cache`. Each scenario runs through the graph with caching off, then on. Scenarios are ordinary chats and one thread that is summarized before the measured turns. Reports time to first token, billed cost, and cache reads. The enable flag can stay off; TTL and provider come from the env above.
 
 ## Known gaps
 

@@ -49,7 +49,12 @@ export function EvalsDashboard() {
   const [now, setNow] = useState(() => Date.now());
   const [rag, setRag] = useState<RagSettings>({ answer: true, judge: true, limit: null });
   const [tools, setTools] = useState<ToolSettings>({ n: 5, k: 5 });
-  const tabRefs = useRef<Record<Suite, HTMLButtonElement | null>>({ rag: null, agent_tools: null, agent_safety: null });
+  const tabRefs = useRef<Record<Suite, HTMLButtonElement | null>>({
+    rag: null,
+    agent_tools: null,
+    agent_safety: null,
+    agent_cache: null,
+  });
 
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get('suite');
@@ -271,6 +276,11 @@ export function EvalsDashboard() {
               {suite === 'agent_safety' ? (
                 <p className="field-help">No settings. Every case in the dataset runs once.</p>
               ) : null}
+              {suite === 'agent_cache' ? (
+                <p className="field-help">
+                  No settings. Every scenario runs twice, caching off then on. TTL and provider come from the agent env.
+                </p>
+              ) : null}
               <div className="run-actions">
                 <button className="btn btn-accent" type="submit" disabled={starting || anyRunning}>
                   <PlayIcon />
@@ -392,7 +402,7 @@ function RunView({ run, previous, now }: { run: EvalRun; previous: EvalRun | nul
               <span style={{ width: `${Math.max(pct, 2)}%` }} />
             </div>
             <p className="progress-text">
-              <strong>{run.done} of {run.total}</strong> {run.suite === 'agent_tools' ? 'attempts' : 'cases'} finished.
+              <strong>{run.done} of {run.total}</strong> {run.suite === 'agent_tools' ? 'attempts' : run.suite === 'agent_cache' ? 'turns' : 'cases'} finished.
               Results appear when the run completes. You can leave this page; the run keeps going.
             </p>
           </div>
@@ -493,6 +503,20 @@ function SuiteIcon({ suite }: { suite: Suite }) {
           strokeWidth="1.75"
           strokeLinejoin="round"
         />
+      </svg>
+    );
+  }
+  if (suite === 'agent_cache') {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M12 4.5v4M12 15.5v4M8.2 7.2 12 8.5l3.8-1.3M8.2 16.8 12 15.5l3.8 1.3"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <rect x="7" y="8.5" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
       </svg>
     );
   }

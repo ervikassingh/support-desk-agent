@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any, Literal
 
-from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage, SystemMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
 
 from agent.clients import rag_retrieve
 from agent.graph.state import AgentState
 from agent.models import get_main_model
+from agent.prompt_cache import active_arm, cache_control, record_model_call, request_body
 from agent.tools import get_main_agent_tools
 
 _SYSTEM = """You are the main support desk agent for a fictional store.
@@ -51,24 +54,115 @@ async def prepare_main(state: AgentState) -> dict[str, Any]:
     return updates
 
 
-async def main_agent(state: AgentState) -> dict[str, Any]:
+def main_messages(state: AgentState) -> list[BaseMessage]:
+    """Stable instruction block first. Retrieved policy follows it, uncached.
+
+    The two stay separate so a policy question does not change the cached prefix.
+    cache_control is added only while caching is on, so the text itself matches
+    the off arm of the eval.
+    """
+    instruction: dict[str, Any] = {"type": "text", "text": _SYSTEM}
+    control = cache_control()
+    if control is not None:
+        instruction["cache_control"] = control
+    messages: list[BaseMessage] = [SystemMessage(content=[instruction])]
+    docs = state.get("documents") or []
+    if docs:
+        body = "\n".join(str(d.get("content") or d.get("answer") or d) for d in docs)
+        messages.append(SystemMessage(content=f"Retrieved policy context:\n{body}"))
+    messages.extend(state.get("messages") or [])
+    return messages
+
+
+def _chunk_signal(chunk: Any) -> tuple[bool, bool]:
+    """Whether this chunk has any output token, and whether that token is reply text."""
+    content = getattr(chunk, "content", "") or ""
+    if isinstance(content, str):
+        text = content
+    elif isinstance(content, list):
+        parts: list[str] = []
+        for part in content:
+            if isinstance(part, str):
+                parts.append(part)
+            elif isinstance(part, dict):
+                parts.append(str(part.get("text") or ""))
+        text = "".join(parts)
+    else:
+        text = ""
+    visible = bool(text.strip())
+    reasoning = bool((getattr(chunk, "additional_kwargs", None) or {}).get("_reasoning"))
+    tools = bool(getattr(chunk, "tool_call_chunks", None) or getattr(chunk, "tool_calls", None))
+    return visible or reasoning or tools, visible
+
+
+def _usage_counts(usage: dict[str, Any] | None) -> tuple[int, int, int, int]:
+    usage = usage or {}
+    details = usage.get("input_token_details") or {}
+    return (
+        int(usage.get("input_tokens") or 0),
+        int(usage.get("output_tokens") or 0),
+        int(details.get("cache_read") or 0),
+        int(details.get("cache_creation") or 0),
+    )
+
+
+async def main_agent(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     tools = get_main_agent_tools()
     model = get_main_model().bind_tools(tools)
-    docs = state.get("documents") or []
-    doc_block = ""
-    if docs:
-        doc_block = "\n\nRetrieved policy context:\n" + "\n".join(
-            str(d.get("content") or d.get("answer") or d) for d in docs
-        )
-    messages = [
-        SystemMessage(content=_SYSTEM + doc_block),
-        *(state.get("messages") or []),
-    ]
-    resp = await model.ainvoke(messages)
+    thread_id = str((config.get("configurable") or {}).get("thread_id") or "thread-unknown")
+    extra = request_body(thread_id)
+    if extra is not None:
+        model = model.bind(extra_body=extra)
+    messages = main_messages(state)
+
+    started = time.perf_counter()
+    first_any: float | None = None
+    first_text: float | None = None
+    usage: dict[str, Any] | None = None
+    generation_id: str | None = None
+    assembled: Any = None
+    async for chunk in model.astream(messages):
+        now = time.perf_counter()
+        any_token, visible = _chunk_signal(chunk)
+        if any_token and first_any is None:
+            first_any = now
+        if visible and first_text is None:
+            first_text = now
+        if getattr(chunk, "usage_metadata", None):
+            usage = dict(chunk.usage_metadata)
+        chunk_id = (getattr(chunk, "response_metadata", None) or {}).get("id")
+        if chunk_id:
+            generation_id = str(chunk_id)
+        assembled = chunk if assembled is None else assembled + chunk
+
+    if assembled is None:
+        assembled = AIMessage(content="")
+    assembled.additional_kwargs.pop("_reasoning", None)
+    if usage is not None:
+        assembled.usage_metadata = usage
+    if generation_id:
+        assembled.response_metadata["id"] = generation_id
+
+    prompt, completion, cached, written = _usage_counts(usage)
+    finished = time.perf_counter()
+    record_model_call(
+        {
+            "cache_enabled": active_arm().enabled,
+            "ttft_any_ms": round((first_any - started) * 1000, 1) if first_any else None,
+            "ttft_text_ms": round((first_text - started) * 1000, 1) if first_text else None,
+            "model_ms": round((finished - started) * 1000, 1),
+            "prompt_tokens": prompt,
+            "completion_tokens": completion,
+            "cached_tokens": cached,
+            "cache_write_tokens": written,
+            "generation_id": generation_id,
+        }
+    )
+
     step = int(state.get("step_count") or 0) + 1
-    updates: dict[str, Any] = {"messages": [resp], "step_count": step}
-    if not getattr(resp, "tool_calls", None):
-        text = resp.content if isinstance(resp.content, str) else str(resp.content)
+    updates: dict[str, Any] = {"messages": [assembled], "step_count": step}
+    if not getattr(assembled, "tool_calls", None):
+        text = assembled.content if isinstance(assembled.content, str) else str(assembled.content)
         updates["final_reply"] = text
     return updates
 

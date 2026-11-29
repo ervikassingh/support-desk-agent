@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { AgentClientService } from '../clients/agent-client.service.js';
 import { RagClientService } from '../clients/rag-client.service.js';
 
-export const SUITES = ['rag', 'agent_tools', 'agent_safety'] as const;
+export const SUITES = ['rag', 'agent_tools', 'agent_safety', 'agent_cache'] as const;
 export type Suite = (typeof SUITES)[number];
 
 export type StartRunBody = {
@@ -43,7 +43,9 @@ export class EvalsService {
     const payload =
       suite === 'rag'
         ? { answer: body.answer ?? true, judge: body.judge ?? true, limit: body.limit ?? null }
-        : { suite, n: body.n ?? 5, k: body.k ?? 5 };
+        : suite === 'agent_cache'
+          ? { suite }
+          : { suite, n: body.n ?? 5, k: body.k ?? 5 };
     return this.call(suite, '/evals/jobs', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

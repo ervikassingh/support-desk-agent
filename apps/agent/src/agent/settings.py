@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     # OpenRouter model ids. Swap either slug without changing code.
     cheap_model: str = "anthropic/claude-haiku-5.5"
     main_model: str = "anthropic/claude-sonnet-5.5"
+    # Main-agent prompt caching. Off sends a normal request. On sends session_id,
+    # a soft provider pin, and cache_control for Anthropic and Google models.
+    prompt_cache_enabled: bool = False
+    prompt_cache_ttl: str = "5m"  # 5m | 1h
+    prompt_cache_provider: str = "anthropic"
     context_token_budget: int = 128_000
     summarize_threshold_ratio: float = 0.7
     keep_recent_messages: int = 8

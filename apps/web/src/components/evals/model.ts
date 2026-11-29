@@ -1,4 +1,4 @@
-export type Suite = 'rag' | 'agent_tools' | 'agent_safety';
+export type Suite = 'rag' | 'agent_tools' | 'agent_safety' | 'agent_cache';
 export type RunStatus = 'running' | 'done' | 'failed';
 export type Summary = Record<string, number | null>;
 
@@ -56,6 +56,13 @@ export const SUITES: SuiteInfo[] = [
     blurb:
       'Checks intent routing, and that refunds and emails are refused without an approval or a customer confirmation.',
     needs: 'Needs the agent and an OpenRouter key for the router model.',
+  },
+  {
+    id: 'agent_cache',
+    name: 'Prompt caching',
+    blurb:
+      'Runs each golden chat twice through the main agent, caching off then on. Includes ordinary threads and a thread that is summarized first. Compares time to first token, cost, and cache reads.',
+    needs: 'Needs the agent, Postgres, the MCP server, retrieval for the policy thread, and an OpenRouter key. Uses PROMPT_CACHE_TTL and PROMPT_CACHE_PROVIDER. The enable flag can stay off.',
   },
 ];
 
@@ -129,6 +136,41 @@ export function metricGroups(suite: Suite, params: Record<string, unknown>): Met
     ];
   }
 
+  if (suite === 'agent_cache') {
+    return [
+      {
+        title: 'Time to first token',
+        metrics: [
+          { key: 'ttft_any_ms_off', label: 'First token, cache off', hint: 'Mean across main-model calls. Any output, including reasoning or a tool call', format: 'ms', better: 'lower' },
+          { key: 'ttft_any_ms_on', label: 'First token, cache on', hint: 'Same calls with prompt caching enabled', format: 'ms', better: 'lower' },
+          { key: 'ttft_text_ms_off', label: 'Reply text, cache off', hint: 'Mean time until the first visible reply token', format: 'ms', better: 'lower' },
+          { key: 'ttft_text_ms_on', label: 'Reply text, cache on', hint: 'Mean time until the first visible reply token with caching', format: 'ms', better: 'lower' },
+          { key: 'e2e_ms_off', label: 'Turn time, cache off', hint: 'Mean graph time per turn', format: 'ms', better: 'lower' },
+          { key: 'e2e_ms_on', label: 'Turn time, cache on', hint: 'Mean graph time per turn with caching', format: 'ms', better: 'lower' },
+        ],
+      },
+      {
+        title: 'Cost',
+        metrics: [
+          { key: 'cost_usd_off', label: 'Cost, cache off', hint: 'Billed by OpenRouter, including every main-model call', format: 'usd', better: 'lower' },
+          { key: 'cost_usd_on', label: 'Cost, cache on', hint: 'Includes cache-write surcharge and cache-read discount', format: 'usd', better: 'lower' },
+          { key: 'cache_discount_usd_on', label: 'Cache discount', hint: 'Sum of OpenRouter cache_discount. A write is negative and a read is positive', format: 'usd', better: 'higher' },
+          { key: 'prompt_tokens_on', label: 'Prompt tokens', hint: 'Main-model prompt tokens with caching on', format: 'int', better: 'lower' },
+          { key: 'completion_tokens_on', label: 'Completion tokens', hint: 'Main-model completion tokens with caching on', format: 'int', better: 'lower' },
+        ],
+      },
+      {
+        title: 'Cache',
+        metrics: [
+          { key: 'cache_hit_rate_on', label: 'Hit rate', hint: 'Share of main-model calls that read cached tokens. Sonnet 5.5 needs a prefix of at least 512 tokens', format: 'pct', better: 'higher' },
+          { key: 'cached_tokens_on', label: 'Tokens read', hint: 'Prompt tokens served from the cache', format: 'int', better: 'higher' },
+          { key: 'cache_write_tokens_on', label: 'Tokens written', hint: 'Prompt tokens written into the cache', format: 'int', better: 'lower' },
+          { key: 'main_calls_on', label: 'Main-model calls', hint: 'Calls measured with caching on, including tool-loop steps', format: 'int', better: 'lower' },
+        ],
+      },
+    ];
+  }
+
   return [
     {
       title: 'Pass rate',
@@ -147,6 +189,7 @@ export function headline(run: EvalRun): { label: string; value: string } | null 
   if (!s) return null;
   if (run.suite === 'rag') return { label: 'nDCG@10', value: formatValue(s.ndcg_at_10, 'score') };
   if (run.suite === 'agent_tools') return { label: 'accuracy', value: formatValue(s.tool_call_accuracy, 'pct') };
+  if (run.suite === 'agent_cache') return { label: 'cache hit', value: formatValue(s.cache_hit_rate_on, 'pct') };
   return { label: 'passed', value: `${s.passed ?? 0}/${s.total ?? 0}` };
 }
 
@@ -205,6 +248,9 @@ export function paramsLabel(run: Pick<EvalRun, 'suite' | 'params'>): string[] {
     return parts;
   }
   if (run.suite === 'agent_tools') return [`n = ${p.n ?? 5}`, `k = ${p.k ?? 5}`];
+  if (run.suite === 'agent_cache') {
+    return ['Cache off and on', `TTL ${p.ttl ?? '5m'}`, String(p.provider ?? 'anthropic')];
+  }
   return ['All cases'];
 }
 

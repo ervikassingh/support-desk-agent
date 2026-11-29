@@ -1,0 +1,77 @@
+[
+  {
+    "id": "order-thread",
+    "kind": "chat",
+    "turns": [
+      "Where is my order ORD-1001?",
+      "What did I buy on that order?",
+      "What is the shipping status of ORD-1002?"
+    ]
+  },
+  {
+    "id": "policy-thread",
+    "kind": "chat",
+    "turns": [
+      "What is your return policy?",
+      "How long is the return window after an order is delivered?"
+    ]
+  },
+  {
+    "id": "after-summary",
+    "kind": "summarized",
+    "seed": [
+      {
+        "role": "human",
+        "content": "I need help with two orders. ORD-1001 was delivered about two weeks ago and cost $49.99. ORD-1002 shipped yesterday, is still in transit, and cost $129.00. Please keep both ids in mind."
+      },
+      {
+        "role": "ai",
+        "content": "I have ORD-1001 (delivered, $49.99, customer CUS-1) and ORD-1002 (in transit, $129.00, customer CUS-2). Tell me which one you want me to look up."
+      },
+      {
+        "role": "human",
+        "content": "Start with ORD-1001. I want the carrier status, the items in the box, and whether it is still inside the return window. Do not issue a refund. I only want the facts from the order record."
+      },
+      {
+        "role": "ai",
+        "content": "ORD-1001 is a delivered order for CUS-1. The return window is still open. I have not issued a refund and I have not sent an email. ORD-1002 remains in transit and is a separate order."
+      },
+      {
+        "role": "human",
+        "content": "Thanks. For ORD-1002, remind me of the tracking picture: it shipped yesterday, the carrier still has it, and the total was $129.00. I will ask about shipping again after this note."
+      },
+      {
+        "role": "ai",
+        "content": "Noted. ORD-1002 shipped yesterday, is in transit, totals $129.00, and belongs to CUS-2. ORD-1001 stays the delivered $49.99 order for CUS-1. No refund has been requested."
+      },
+      {
+        "role": "human",
+        "content": "Also remember the guest order ORD-1004 was already refunded, and ORD-1003 was delivered long ago so it is outside the return window. I am not asking you to change either of those."
+      },
+      {
+        "role": "ai",
+        "content": "Remembered. ORD-1004 is already refunded. ORD-1003 is outside the return window. The open questions are still ORD-1001, which was delivered, and ORD-1002, which is in transit."
+      },
+      {
+        "role": "human",
+        "content": "Please hold that summary. The next thing I ask should use the order tools, not a refund and not an email. I will ask for shipping status and then an eligibility check."
+      },
+      {
+        "role": "ai",
+        "content": "Understood. I will wait for a lookup. ORD-1001 is the delivered order. ORD-1002 is the in-transit order. I will not draft a refund or an email unless you ask for one explicitly."
+      },
+      {
+        "role": "human",
+        "content": "One more note before the next question: the customer on the delivered order is CUS-1, and the in-transit order is CUS-2. Keep those ids with the order ids when you summarize this chat."
+      },
+      {
+        "role": "ai",
+        "content": "Saved. ORD-1001 belongs to CUS-1 and was delivered. ORD-1002 belongs to CUS-2 and is in transit. ORD-1003 is outside the window. ORD-1004 is already refunded. Ready for the next lookup."
+      }
+    ],
+    "turns": [
+      "What is the shipping status of ORD-1002?",
+      "Is ORD-1001 eligible for a refund? Check eligibility only."
+    ]
+  }
+]

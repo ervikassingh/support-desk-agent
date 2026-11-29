@@ -30,4 +30,4 @@ The agent uses `langchain_openai.ChatOpenAI` pointed at OpenRouter. rag calls th
 - Swapping a model is an env change. Changing the embedding model or dimension needs `poetry run rag-reindex`.
 - OpenRouter is a single point of failure for every LLM call. There is no fallback provider.
 - Cost comes from OpenRouter's `usage.cost` when present, otherwise from the optional `*_USD_PER_MILLION` env rates.
-- Provider-specific prompt caching, listed in the root README as a cost control, is not configured.
+- The main agent can opt in to prompt caching with `PROMPT_CACHE_ENABLED`. The request stays on OpenRouter's chat-completions API. `cache_control`, `session_id`, and `provider` are body fields, not a vendor SDK.
