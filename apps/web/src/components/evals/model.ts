@@ -24,6 +24,8 @@ export type Metric = {
   hint: string;
   format: Format;
   better: 'higher' | 'lower';
+  /** Summary key holding how many calls OpenRouter returned no cost for. */
+  missingKey?: string;
 };
 
 export type MetricGroup = { title: string; metrics: Metric[] };
@@ -104,7 +106,10 @@ export function metricGroups(suite: Suite, params: Record<string, unknown>): Met
           { key: 'e2e_ms', label: 'Answer time', hint: 'Mean end to end, per question', format: 'ms', better: 'lower' },
           { key: 'prompt_tokens', label: 'Prompt tokens', hint: 'Total across the run', format: 'int', better: 'lower' },
           { key: 'completion_tokens', label: 'Completion tokens', hint: 'Total across the run', format: 'int', better: 'lower' },
-          { key: 'cost_usd', label: 'Cost', hint: 'Set price env vars to see cost', format: 'usd', better: 'lower' },
+          { key: 'cost_usd', label: 'Cost', hint: 'Billed by OpenRouter for each answer and its query embedding', format: 'usd', better: 'lower', missingKey: 'cost_missing' },
+          ...(params.judge !== false
+            ? [{ key: 'judge_cost_usd', label: 'Judge cost', hint: 'Billed by OpenRouter for Ragas, the JSON grader, and the relevance judge', format: 'usd' as const, better: 'lower' as const, missingKey: 'judge_cost_missing' }]
+            : []),
         ],
       });
     }
@@ -130,7 +135,7 @@ export function metricGroups(suite: Suite, params: Record<string, unknown>): Met
           { key: 'latency_ms_mean', label: 'Latency', hint: 'Mean graph run per attempt', format: 'ms', better: 'lower' },
           { key: 'prompt_tokens', label: 'Prompt tokens', hint: 'Total across the run', format: 'int', better: 'lower' },
           { key: 'completion_tokens', label: 'Completion tokens', hint: 'Total across the run', format: 'int', better: 'lower' },
-          { key: 'cost_usd', label: 'Cost', hint: 'Set price env vars to see cost', format: 'usd', better: 'lower' },
+          { key: 'cost_usd', label: 'Cost', hint: 'Billed by OpenRouter for every call: main model, cheap model, and RAG embedding', format: 'usd', better: 'lower', missingKey: 'cost_missing' },
         ],
       },
     ];
@@ -152,10 +157,10 @@ export function metricGroups(suite: Suite, params: Record<string, unknown>): Met
       {
         title: 'Cost',
         metrics: [
-          { key: 'cost_usd_off', label: 'Cost, cache off', hint: 'Billed by OpenRouter, including every main-model call', format: 'usd', better: 'lower' },
-          { key: 'cost_usd_on', label: 'Cost, cache on', hint: 'Includes cache-write surcharge and cache-read discount', format: 'usd', better: 'lower' },
-          { key: 'saved_usd', label: 'Saved', hint: 'Cost off minus cost on. Negative when cache writes outweigh reads', format: 'usd', better: 'higher' },
-          { key: 'saved_pct', label: 'Saved share', hint: 'Saving as a share of the cache-off cost', format: 'pct', better: 'higher' },
+          { key: 'cost_usd_off', label: 'Cost, cache off', hint: 'Billed by OpenRouter for every call: main model, cheap model, and RAG embedding', format: 'usd', better: 'lower', missingKey: 'cost_missing_off' },
+          { key: 'cost_usd_on', label: 'Cost, cache on', hint: 'Same calls, including cache-write surcharge and cache-read discount', format: 'usd', better: 'lower', missingKey: 'cost_missing_on' },
+          { key: 'saved_usd', label: 'Saved', hint: 'Main-model cost off minus on. Blank when a main-model call has no cost', format: 'usd', better: 'higher' },
+          { key: 'saved_pct', label: 'Saved share', hint: 'Saving as a share of the cache-off main-model cost', format: 'pct', better: 'higher' },
           { key: 'prompt_tokens_on', label: 'Prompt tokens', hint: 'Main-model prompt tokens with caching on', format: 'int', better: 'lower' },
           { key: 'completion_tokens_on', label: 'Completion tokens', hint: 'Main-model completion tokens with caching on', format: 'int', better: 'lower' },
         ],
@@ -211,6 +216,35 @@ export function formatValue(value: number | null | undefined, format: Format): s
       return `${sign}$${size < 0.01 ? size.toFixed(4) : size.toFixed(2)}`;
     }
   }
+}
+
+export function missingNote(count: number): string {
+  return `${count} ${count === 1 ? 'call' : 'calls'} came back without a cost, so the total is low`;
+}
+
+const COST_SOURCE: Record<string, string> = {
+  main: 'Main model',
+  cheap: 'Cheap model',
+  embedding: 'Embedding',
+  answer: 'Answer',
+  judge: 'Judge',
+};
+
+export type CostTotals = {
+  cost_usd?: number | null;
+  cost_missing?: number;
+  cost_by_source?: Record<string, number>;
+};
+
+/** "Main model $0.0120 · Embedding $0.0001 · 1 call without a cost" */
+export function costSplit(totals: CostTotals | undefined): string {
+  if (!totals) return '';
+  const parts = Object.entries(totals.cost_by_source ?? {}).map(
+    ([source, value]) => `${COST_SOURCE[source] ?? source} ${formatValue(value, 'usd')}`,
+  );
+  const missing = totals.cost_missing ?? 0;
+  if (missing) parts.push(`${missing} ${missing === 1 ? 'call' : 'calls'} without a cost`);
+  return parts.join(' · ');
 }
 
 export type Delta = { text: string; tone: 'better' | 'worse' | 'same' };

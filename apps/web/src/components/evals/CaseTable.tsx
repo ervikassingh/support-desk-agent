@@ -1,7 +1,7 @@
 'use client';
 
 import { KeyboardEvent, MouseEvent, ReactNode, useEffect, useRef, useState } from 'react';
-import { EvalRun, formatValue, updateUrl, urlParam } from './model';
+import { CostTotals, EvalRun, costSplit, formatValue, updateUrl, urlParam } from './model';
 
 type RagRow = {
   id: string;
@@ -17,10 +17,16 @@ type RagRow = {
   quality?: Record<string, number>;
   judge_backend?: string;
   ragas_error?: string;
+  cost?: CostTotals;
+  judge_cost?: CostTotals;
 };
 
-type ToolRun = { ok: boolean; tool_calls: { name: string; args: Record<string, unknown> }[]; latency_ms: number };
-type ToolRow = {
+type ToolRun = CostTotals & {
+  ok: boolean;
+  tool_calls: { name: string; args: Record<string, unknown> }[];
+  latency_ms: number;
+};
+type ToolRow = CostTotals & {
   id: string;
   correct: number;
   n: number;
@@ -42,13 +48,12 @@ type CacheTurn = {
   prompt_tokens?: number;
   cached_tokens?: number;
   cache_write_tokens?: number;
-  cost_usd?: number | null;
-};
-type CacheArm = {
+} & CostTotals;
+type CacheArm = CostTotals & {
   ttft_any_ms: number | null;
   ttft_text_ms: number | null;
   e2e_ms: number | null;
-  cost_usd: number | null;
+  main_cost_usd?: number | null;
   cached_tokens: number;
   cache_write_tokens: number;
   cache_hit_rate: number;
@@ -471,6 +476,8 @@ function RagDetail({ row }: { row: RagRow }) {
         ) : null}
         {row.judge_backend ? <p className="detail-note">Scored by {row.judge_backend}</p> : null}
         {row.ragas_error ? <p className="detail-note warn-text">Ragas fell back: {row.ragas_error}</p> : null}
+        <CostNote label="Cost" totals={row.cost} />
+        <CostNote label="Judge cost" totals={row.judge_cost} />
       </div>
     </div>
   );
@@ -479,6 +486,7 @@ function RagDetail({ row }: { row: RagRow }) {
 function ToolDetail({ row }: { row: ToolRow }) {
   return (
     <>
+      <CostNote label="Cost across attempts" totals={row} />
       <h3 className="detail-title">Attempts</h3>
       <ol className="attempts">
         {row.runs.map((attempt, index) => (
@@ -487,6 +495,9 @@ function ToolDetail({ row }: { row: ToolRow }) {
               <span className="rank">{index + 1}</span>
               <Check ok={attempt.ok} />
               <span className="muted">{formatValue(attempt.latency_ms, 'ms')}</span>
+              {attempt.cost_usd !== undefined ? (
+                <span className="muted" title={costSplit(attempt)}>{formatValue(attempt.cost_usd, 'usd')}</span>
+              ) : null}
             </span>
             {attempt.tool_calls.length ? (
               <code className="calls">
@@ -525,9 +536,22 @@ function Pair({ off, on, format }: { off: number | null | undefined; on: number 
 }
 
 function armNote(name: string, arm: CacheArm): string {
-  const parts = [`${name}: ${arm.calls} model calls`, `hit rate ${formatValue(arm.cache_hit_rate, 'pct')}`];
+  const parts = [`${name}: ${arm.calls} main-model calls`, `hit rate ${formatValue(arm.cache_hit_rate, 'pct')}`];
   if (arm.providers.length) parts.push(arm.providers.join(', '));
+  const split = costSplit(arm);
+  if (split) parts.push(split);
   return parts.join(' · ');
+}
+
+function CostNote({ label, totals }: { label: string; totals: CostTotals | undefined }) {
+  if (!totals || totals.cost_usd === undefined) return null;
+  const split = costSplit(totals);
+  return (
+    <p className={totals.cost_missing ? 'detail-note warn-text' : 'detail-note'}>
+      {label}: {formatValue(totals.cost_usd, 'usd')}
+      {split ? ` (${split})` : ''}
+    </p>
+  );
 }
 
 function CacheDetail({ row }: { row: CacheRow }) {
@@ -595,7 +619,7 @@ function CacheTurnRow({ label, turn }: { label: string; turn: CacheTurn }) {
       <td className="num right">{formatValue(turn.prompt_tokens, 'int')}</td>
       <td className="num right">{formatValue(turn.cached_tokens, 'int')}</td>
       <td className="num right">{formatValue(turn.cache_write_tokens, 'int')}</td>
-      <td className="num right">{formatValue(turn.cost_usd, 'usd')}</td>
+      <td className="num right" title={costSplit(turn)}>{formatValue(turn.cost_usd, 'usd')}</td>
     </tr>
   );
 }

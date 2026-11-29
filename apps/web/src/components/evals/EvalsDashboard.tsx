@@ -11,6 +11,7 @@ import {
   formatValue,
   headline,
   metricGroups,
+  missingNote,
   paramsLabel,
   sameParams,
   suiteInfo,
@@ -522,6 +523,9 @@ function RunView({ run, previous, now }: { run: EvalRun; previous: EvalRun | nul
                             ) : null}
                             {change ? <span className={`delta delta-${change.tone}`}>{change.text}</span> : null}
                             <span className="metric-hint">{metric.hint}</span>
+                            {metric.missingKey && (summary[metric.missingKey] ?? 0) > 0 ? (
+                              <span className="metric-hint warn-text">{missingNote(summary[metric.missingKey]!)}</span>
+                            ) : null}
                           </div>
                         );
                       })}

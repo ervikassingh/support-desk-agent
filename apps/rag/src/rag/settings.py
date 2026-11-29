@@ -36,10 +36,6 @@ class Settings(BaseSettings):
     candidate_k: int = 50
     rrf_k: int = 60
 
-    chat_input_usd_per_million: float | None = None
-    chat_output_usd_per_million: float | None = None
-    embedding_usd_per_million: float | None = None
-
     langsmith_api_key: str | None = None
     langsmith_project: str = "support-rag"
     worker_enabled: bool = True

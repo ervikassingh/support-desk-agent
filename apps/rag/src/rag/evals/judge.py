@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from rag.billing import record_response
 from rag.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -64,16 +65,45 @@ async def _json_judge(question: str, answer: str, contexts: list[str]) -> dict[s
             json=payload,
         )
     response.raise_for_status()
-    content = response.json()["choices"][0]["message"]["content"]
+    body = response.json()
+    record_response("judge", body)
+    content = body["choices"][0]["message"]["content"]
     start = content.find("{")
     end = content.rfind("}")
     parsed = json.loads(content[start : end + 1])
     return {key: _clamp(parsed.get(key)) for key in _KEYS}
 
 
+async def _record_ragas_call(response: httpx.Response) -> None:
+    """Ragas hides usage, so read billed cost off each JSON response it receives."""
+    if response.status_code >= 400:
+        return
+    if "application/json" not in response.headers.get("content-type", ""):
+        return
+    await response.aread()
+    try:
+        record_response("judge", response.json())
+    except ValueError:
+        return
+
+
 async def _ragas_scores(question: str, answer: str, contexts: list[str]) -> dict[str, float]:
     """Ragas collections metrics. OpenRouter is an OpenAI-compatible client."""
     from openai import AsyncOpenAI
+
+    settings = get_settings()
+    async with httpx.AsyncClient(
+        timeout=90.0, event_hooks={"response": [_record_ragas_call]}
+    ) as http_client:
+        client = AsyncOpenAI(
+            api_key=settings.openrouter_api_key or "missing",
+            base_url=settings.openrouter_base_url,
+            http_client=http_client,
+        )
+        return await _ragas_with(client, question, answer, contexts)
+
+
+async def _ragas_with(client: Any, question: str, answer: str, contexts: list[str]) -> dict[str, float]:
     from ragas.embeddings import OpenAIEmbeddings
     from ragas.llms import llm_factory
     from ragas.metrics.collections import (
@@ -84,10 +114,6 @@ async def _ragas_scores(question: str, answer: str, contexts: list[str]) -> dict
     )
 
     settings = get_settings()
-    client = AsyncOpenAI(
-        api_key=settings.openrouter_api_key or "missing",
-        base_url=settings.openrouter_base_url,
-    )
     llm = llm_factory(settings.judge_model, provider="openai", client=client)
     embeddings = OpenAIEmbeddings(client=client, model=settings.embedding_model)
     faithfulness = await Faithfulness(llm=llm).ascore(
@@ -158,7 +184,9 @@ async def judge_relevance(question: str, documents: list[dict]) -> list[int]:
             },
         )
     response.raise_for_status()
-    content = response.json()["choices"][0]["message"]["content"]
+    body = response.json()
+    record_response("judge", body)
+    content = body["choices"][0]["message"]["content"]
     start = content.find("{")
     end = content.rfind("}")
     chosen = set(json.loads(content[start : end + 1]).get("relevant") or [])

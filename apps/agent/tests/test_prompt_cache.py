@@ -133,6 +133,54 @@ def test_stream_keeps_openrouter_cost_and_provider():
     assert merged.response_metadata["id"] == "gen-1"
 
 
+def test_stream_records_billed_cost_once():
+    from langchain_core.messages import AIMessageChunk
+
+    from agent.billing import capture_costs
+
+    model = openrouter_chat(settings.main_model, "main")
+    with capture_costs() as costs:
+        model._convert_chunk_to_generation_chunk(
+            {"id": "gen-1", "choices": [{"delta": {"content": "hi"}}]}, AIMessageChunk, {}
+        )
+        model._convert_chunk_to_generation_chunk(
+            {"id": "gen-1", "choices": [], "usage": {"prompt_tokens": 1, "completion_tokens": 1, "cost": 0.01}},
+            AIMessageChunk,
+            {},
+        )
+    assert costs == [{"source": "main", "cost_usd": 0.01, "generation_id": "gen-1", "provider": None}]
+
+
+def test_plain_response_records_billed_cost():
+    from agent.billing import capture_costs
+
+    model = openrouter_chat(settings.cheap_model, "cheap")
+    response = {
+        "id": "gen-2",
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 3, "completion_tokens": 1, "total_tokens": 4, "cost": 0.0005},
+    }
+    with capture_costs() as costs:
+        model._create_chat_result(response)
+    assert costs[0]["source"] == "cheap"
+    assert costs[0]["cost_usd"] == 0.0005
+
+
+def test_cost_totals_add_known_costs_and_count_missing():
+    from agent.billing import cost_totals
+
+    totals = cost_totals(
+        [
+            {"source": "main", "cost_usd": 0.002},
+            {"source": "cheap", "cost_usd": 0.0001},
+            {"source": "main", "cost_usd": None},
+        ]
+    )
+    assert totals == {"cost_usd": 0.0021, "cost_missing": 1, "cost_by_source": {"main": 0.002, "cheap": 0.0001}}
+    assert cost_totals([{"source": "main", "cost_usd": None}])["cost_usd"] is None
+    assert cost_totals([])["cost_usd"] == 0.0
+
+
 def test_arm_metrics_keep_turn_calls_and_sum_cost():
     from agent.evals_cache import _arm_metrics
 
@@ -144,12 +192,20 @@ def test_arm_metrics_keep_turn_calls_and_sum_cost():
                 {"ttft_any_ms": 300.0, "prompt_tokens": 800, "cached_tokens": 0, "cost_usd": 0.002},
                 {"ttft_any_ms": 200.0, "ttft_text_ms": 250.0, "prompt_tokens": 900, "cached_tokens": 700, "cost_usd": 0.001},
             ],
+            "costs": [
+                {"source": "cheap", "cost_usd": 0.0002},
+                {"source": "main", "cost_usd": 0.002},
+                {"source": "main", "cost_usd": 0.001},
+            ],
         }
     ]
     metrics = _arm_metrics(turns)
     _arm_metrics(turns)
     assert isinstance(turns[0]["calls"], list)
-    assert turns[0]["cost_usd"] == 0.003
+    assert turns[0]["main_cost_usd"] == 0.003
+    assert turns[0]["cost_usd"] == 0.0032
+    assert metrics["main_cost_usd"] == 0.003
+    assert metrics["cost_by_source"] == {"cheap": 0.0002, "main": 0.003}
     assert turns[0]["ttft_any_ms"] == 300.0
     assert turns[0]["ttft_text_ms"] == 250.0
     assert metrics["calls"] == 2

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from rag.answer import answer_events
+from rag.billing import capture_costs, cost_totals, fill_missing_costs
 from rag.evals.judge import judge_relevance, score_answer
 from rag.evals.metrics import (
     average_precision_at,
@@ -85,8 +86,11 @@ async def run_rag_evals(
         flags = relevance_flags(documents, labels, 10)
         source = "labels"
         n_relevant = len(labels)
+        answer_costs: list[dict[str, Any]] = []
+        judge_costs: list[dict[str, Any]] = []
         if judge and not any(flags) and documents:
-            judged = await judge_relevance(case["question"], documents[:5])
+            with capture_costs() as judge_costs:
+                judged = await judge_relevance(case["question"], documents[:5])
             flags = judged + [0] * max(0, 10 - len(judged))
             n_relevant = sum(judged) or len(labels)
             source = "judge"
@@ -108,7 +112,8 @@ async def run_rag_evals(
             ],
         }
         if answer:
-            generated = await _answer_case(case["question"])
+            with capture_costs() as answer_costs:
+                generated = await _answer_case(case["question"])
             row["answer"] = generated["answer"]
             row["refused"] = generated["refused"]
             row["ttft_ms"] = generated["ttft_ms"]
@@ -116,12 +121,21 @@ async def run_rag_evals(
             row["usage"] = generated["usage"]
             if judge and generated["answer"]:
                 contexts = [doc.get("embed_text") or doc.get("content") or "" for doc in documents]
-                graded = await score_answer(case["question"], generated["answer"], contexts)
+                with capture_costs() as graded_costs:
+                    graded = await score_answer(case["question"], generated["answer"], contexts)
+                judge_costs = [*judge_costs, *graded_costs]
                 row["quality"] = graded["scores"]
                 row["judge_backend"] = graded["backend"]
                 if graded["ragas_error"]:
                     row["ragas_error"] = graded["ragas_error"]
+        row["answer_costs"] = answer_costs
+        row["judge_costs"] = judge_costs
         rows.append(row)
+
+    await fill_missing_costs([e for row in rows for e in (*row["answer_costs"], *row["judge_costs"])])
+    for row in rows:
+        row["cost"] = cost_totals(row["answer_costs"])
+        row["judge_cost"] = cost_totals(row["judge_costs"])
 
     ranking_keys = ("hit_at_5", "recall_at_5", "precision_at_5", "mrr_at_10", "map_at_10", "ndcg_at_10")
     summary: dict[str, Any] = {
@@ -133,11 +147,16 @@ async def run_rag_evals(
         summary["prompt_tokens"] = sum(int((row.get("usage") or {}).get("prompt_tokens") or 0) for row in rows)
         summary["completion_tokens"] = sum(int((row.get("usage") or {}).get("completion_tokens") or 0) for row in rows)
         summary["embedding_tokens"] = sum(int((row.get("usage") or {}).get("embedding_tokens") or 0) for row in rows)
-        costs = [(row.get("usage") or {}).get("cost_usd") for row in rows]
-        summary["cost_usd"] = None if any(cost is None for cost in costs) else round(sum(costs), 6)
+        answered = cost_totals([e for row in rows for e in row["answer_costs"]])
+        summary["cost_usd"] = answered["cost_usd"]
+        summary["cost_missing"] = answered["cost_missing"]
         for key in ("faithfulness", "groundedness", "answer_relevance", "context_relevance"):
             values = [row["quality"][key] for row in rows if row.get("quality") and key in row["quality"]]
             summary[key] = round(mean(values), 4) if values else None
+    if judge:
+        judged = cost_totals([e for row in rows for e in row["judge_costs"]])
+        summary["judge_cost_usd"] = judged["cost_usd"]
+        summary["judge_cost_missing"] = judged["cost_missing"]
     experiment = _langsmith(cases, rows)
     return {"cases": len(rows), "summary": summary, "results": rows, "langsmith": experiment}
 
