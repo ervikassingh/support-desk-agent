@@ -13,8 +13,8 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
 
     # OpenRouter model ids. Swap either slug without changing code.
-    cheap_model: str = "openai/gpt-4o-mini"
-    main_model: str = "anthropic/claude-haiku-4.5"
+    cheap_model: str = "anthropic/claude-haiku-5.5"
+    main_model: str = "z-ai/glm-5.3"
     context_token_budget: int = 128_000
     summarize_threshold_ratio: float = 0.7
     keep_recent_messages: int = 8

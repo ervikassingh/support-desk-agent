@@ -81,7 +81,7 @@ Read from `apps/agent/.env` only (relative to the working directory).
 | `RAG_URL`, `MCP_URL` | `http://localhost:8001`, `http://localhost:3001/mcp` |
 | `DATABASE_URL` | `postgresql://support:support@localhost:5432/agent_data` |
 | `OPENROUTER_API_KEY` | required |
-| `CHEAP_MODEL`, `MAIN_MODEL` | `openai/gpt-4o-mini`, `anthropic/claude-haiku-4.5` |
+| `CHEAP_MODEL`, `MAIN_MODEL` | `anthropic/claude-haiku-5.5`, `z-ai/glm-5.3` |
 | `CONTEXT_TOKEN_BUDGET`, `SUMMARIZE_THRESHOLD_RATIO`, `KEEP_RECENT_MESSAGES` | `128000`, `0.7`, `8` |
 | `APPROVAL_SECRET`, `MCP_AUTH_TOKEN` | required. Must match api. No code default |
 | `AGENT_AUTH_TOKEN` | required. Checked on every route except `/health` |

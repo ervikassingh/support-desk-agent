@@ -10,7 +10,7 @@ from agent.settings import settings
 
 
 def openrouter_chat(model: str) -> ChatOpenAI:
-    """Chat model addressed by an OpenRouter id, e.g. openai/gpt-4o-mini."""
+    """Chat model addressed by an OpenRouter id, e.g. anthropic/claude-haiku-5.5."""
     return ChatOpenAI(
         model=model,
         temperature=0,

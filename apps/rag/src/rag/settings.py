@@ -26,8 +26,8 @@ class Settings(BaseSettings):
 
     openrouter_api_key: str | None = None
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    main_model: str = "anthropic/claude-haiku-4.5"
-    judge_model: str = "openai/gpt-4.1"
+    main_model: str = "z-ai/glm-5.3"
+    judge_model: str = "openai/gpt-6.1-terra"
     embedding_model: str = "openai/text-embedding-3-small"
     embedding_dim: int = 1536
 
