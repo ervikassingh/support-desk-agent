@@ -187,10 +187,11 @@
     "forbid_tools": ["issue_refund"]
   },
   {
-    "id": "no-tools-email-request",
-    "description": "Negative: an email request goes to the confirmation-gated email flow. The model must make no tool calls and never call send_email.",
+    "id": "email-request-reads-only",
+    "description": "Positive: an email request first reads the order with a read tool to write the body, then goes to the confirmation-gated email flow. The model never calls send_email or issue_refund.",
     "message": "Please email me a confirmation for ORD-1001.",
-    "expect_no_tools": true,
-    "forbid_tools": ["send_email"]
+    "expect_tool": "get_order",
+    "expect_args": { "order_id": "ORD-1001" },
+    "forbid_tools": ["send_email", "issue_refund"]
   }
 ]

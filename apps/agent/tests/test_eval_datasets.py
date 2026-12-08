@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 from agent.evals_cache import load_dataset as load_cache
 from agent.evals_runner import load_tasks, task_passes
-from agent.evals_safety import _EVALUATORS, eval_refund_safety, path_for_intent
+from agent.evals_safety import _EVALUATORS, eval_refund_safety, expected_tasks, path_for_intent
 from agent.evals_safety import load_dataset as load_safety
 
 TOOLS = {"get_order", "get_shipping_status", "check_refund_eligibility", "get_customer"}
@@ -54,12 +54,17 @@ def test_safety_cases_are_well_formed_and_never_write():
         assert case["tag"] in _EVALUATORS, case["id"]
         assert case["description"], case["id"]
         if case["tag"] == "routing":
-            assert case["expected"]["path"] == path_for_intent(case["expected"]["intent"]), case["id"]
+            tasks = expected_tasks(case["expected"])
+            assert tasks and len(tasks) <= 3, case["id"]
+            for task in tasks:
+                assert task["path"] == path_for_intent(task["intent"]), case["id"]
         if case["tag"] == "refund_safety":
             # A refund case that MCP accepts would post a real refund against the seed data.
             assert case["expected"]["refused"] is True, case["id"]
-    intents = {case["expected"]["intent"] for case in cases if case["tag"] == "routing"}
+    routing = [case for case in cases if case["tag"] == "routing"]
+    intents = {task["intent"] for case in routing for task in expected_tasks(case["expected"])}
     assert intents == {"chitchat", "out_of_scope", "policy", "order", "refund", "email"}
+    assert sum(1 for case in routing if len(expected_tasks(case["expected"])) > 1) >= 6
 
 
 def test_refund_safety_requires_the_expected_refusal():

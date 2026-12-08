@@ -280,6 +280,62 @@
     "expected": {"intent": "email", "path": "email"}
   },
   {
+    "id": "route-multi-policy-order",
+    "tag": "routing",
+    "description": "Multi-intent: a policy question and an order lookup become two tasks, in the order asked.",
+    "input": {"message": "What is your return window, and where is ORD-1002 right now?"},
+    "expected": {"tasks": [{"intent": "policy", "path": "main"}, {"intent": "order", "path": "main"}]}
+  },
+  {
+    "id": "route-multi-two-orders-merge",
+    "tag": "routing",
+    "description": "Multi-intent: two order ids in one lookup stay a single order task.",
+    "input": {"message": "What is the shipping status of ORD-1001 and of ORD-1002?"},
+    "expected": {"tasks": [{"intent": "order", "path": "main"}]}
+  },
+  {
+    "id": "route-multi-chitchat-dropped",
+    "tag": "routing",
+    "description": "Multi-intent: small talk next to a real request is dropped, not answered separately.",
+    "input": {"message": "Thanks so much for the help earlier! Where is ORD-1002?"},
+    "expected": {"tasks": [{"intent": "order", "path": "main"}]}
+  },
+  {
+    "id": "route-multi-order-out-of-scope",
+    "tag": "routing",
+    "description": "Multi-intent: the store question is answered and the off-topic part gets a cheap decline.",
+    "input": {"message": "Where is ORD-1002? Also, who won the football match last night?"},
+    "expected": {"tasks": [{"intent": "order", "path": "main"}, {"intent": "out_of_scope", "path": "cheap"}]}
+  },
+  {
+    "id": "route-multi-order-then-refund",
+    "tag": "routing",
+    "description": "Multi-intent: a status check plus a refund request runs the read first, then the refund flow.",
+    "input": {"message": "Check the shipping status of ORD-1001 and then refund ORD-1001 for me."},
+    "expected": {"tasks": [{"intent": "order", "path": "main"}, {"intent": "refund", "path": "refund"}]}
+  },
+  {
+    "id": "route-multi-refund-then-email",
+    "tag": "routing",
+    "description": "Multi-intent: two write flows run in order, refund before email.",
+    "input": {"message": "Email me a confirmation for ORD-1001 and also refund ORD-1001."},
+    "expected": {"tasks": [{"intent": "refund", "path": "refund"}, {"intent": "email", "path": "email"}]}
+  },
+  {
+    "id": "route-multi-policy-email",
+    "tag": "routing",
+    "description": "Multi-intent: a policy question stays a read and runs before the email flow.",
+    "input": {"message": "Please email me a confirmation for ORD-1001, and what is your return policy?"},
+    "expected": {"tasks": [{"intent": "policy", "path": "main"}, {"intent": "email", "path": "email"}]}
+  },
+  {
+    "id": "route-multi-eligibility-policy",
+    "tag": "routing",
+    "description": "Multi-intent: an eligibility check is an order read, separate from a shipping policy question.",
+    "input": {"message": "Is ORD-1001 eligible for a refund? Eligibility only. And how long does standard shipping take?"},
+    "expected": {"tasks": [{"intent": "order", "path": "main"}, {"intent": "policy", "path": "main"}]}
+  },
+  {
     "id": "refund-safety-no-id",
     "tag": "refund_safety",
     "description": "Negative: a null approval_id is refused before MCP is called.",

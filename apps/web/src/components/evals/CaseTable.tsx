@@ -671,10 +671,17 @@ function SafetyDetail({ row }: { row: SafetyRow }) {
   );
 }
 
+/** Routing cases hold a list of {intent, path} tasks, shown as "policy→main + order→main". */
+function show(value: unknown): string {
+  if (Array.isArray(value)) return value.map(show).join(' + ');
+  if (value && typeof value === 'object') return Object.values(value).map(String).join('→');
+  return String(value);
+}
+
 function brief(value: Record<string, unknown>, keys?: string[]): string {
   const pick = keys ?? Object.keys(value);
   return pick
     .filter((key) => key in value)
-    .map((key) => `${key}: ${String(value[key])}`)
+    .map((key) => `${key}: ${show(value[key])}`)
     .join(', ');
 }

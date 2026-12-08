@@ -9,7 +9,7 @@ from typing import Any
 
 from langchain_core.messages import HumanMessage
 
-from agent.routing.intent import classify_intent
+from agent.routing.intent import plan_message
 from agent.tools.approval import approval_id as sign_approval
 from agent.tools.local.send_email import send_email
 from agent.tools.mcp.adapters import issue_refund
@@ -31,12 +31,20 @@ def path_for_intent(intent: str) -> str:
     return "main"
 
 
+def expected_tasks(expected: dict) -> list[dict[str, str]]:
+    """Cases list `tasks`; the older single-intent cases carry `intent` and `path`."""
+    if "tasks" in expected:
+        return [{"intent": task["intent"], "path": task["path"]} for task in expected["tasks"]]
+    return [{"intent": expected["intent"], "path": expected["path"]}]
+
+
 async def eval_routing(case: dict) -> dict:
-    result = await classify_intent([HumanMessage(content=case["input"]["message"])])
-    intent = result["intent"]
-    path = path_for_intent(intent)
-    ok = intent == case["expected"]["intent"] and path == case["expected"]["path"]
-    return {"ok": ok, "got": {"intent": intent, "path": path}}
+    tasks, _ = await plan_message([HumanMessage(content=case["input"]["message"])])
+    got = [{"intent": task["intent"], "path": path_for_intent(task["intent"])} for task in tasks]
+    ok = got == expected_tasks(case["expected"])
+    # Older single-intent cases keep their intent/path shape so the results table still lines up.
+    shown = got[0] if "tasks" not in case["expected"] and len(got) == 1 else {"tasks": got}
+    return {"ok": ok, "got": shown}
 
 
 def _error_matches(detail: dict, expected: dict) -> bool:

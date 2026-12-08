@@ -1,3 +1,3 @@
-from agent.routing.intent import classify_intent
+from agent.routing.intent import RouterError, classify_intent, plan_message
 
-__all__ = ["classify_intent"]
+__all__ = ["RouterError", "classify_intent", "plan_message"]

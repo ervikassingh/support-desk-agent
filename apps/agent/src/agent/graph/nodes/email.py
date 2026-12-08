@@ -1,4 +1,8 @@
-"""Email flow: draft → customer confirm interrupt → stub send."""
+"""Email flow: draft → customer confirm interrupt → stub send.
+
+The body is written by the main model from the facts the gather step collected.
+Recipient, confirmation, and sending stay code.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +12,8 @@ from typing import Any
 from langchain_core.messages import AIMessage
 from langgraph.types import interrupt
 
+from agent.graph.context import add_segment
+from agent.graph.nodes.flow_reply import write_email_body
 from agent.graph.state import AgentState
 from agent.tools.local.send_email import send_email
 
@@ -16,11 +22,12 @@ async def draft_email(state: AgentState) -> dict[str, Any]:
     order_id = state.get("order_id") or ""
     to = "customer@example.com"
     subject = "Your support desk update"
-    body = (
+    template = (
         f"Hello,\n\nHere is an update from support"
         f"{f' regarding {order_id}' if order_id else ''}.\n\n"
         "Thank you for contacting us.\n"
     )
+    body = await write_email_body(state, order_id, template)
     draft = {
         "to": to,
         "subject": subject,
@@ -36,7 +43,7 @@ async def draft_email(state: AgentState) -> dict[str, Any]:
         "email_draft": draft,
         "interrupt_kind": "email",
         "messages": [AIMessage(content=reply)],
-        "final_reply": reply,
+        **add_segment(state, reply),
     }
 
 
@@ -48,7 +55,13 @@ async def await_email_confirm(state: AgentState) -> dict[str, Any]:
         confirmed = bool(decision.get("confirmed") or decision.get("decision") == "approve")
     elif isinstance(decision, str):
         confirmed = decision.strip().lower() in {"yes", "y", "confirm", "approve", "send"}
-    return {"email_confirmed": confirmed, "approval": decision if isinstance(decision, dict) else {}}
+    # The draft was already shown. After the resume only new blocks are returned.
+    return {
+        "email_confirmed": confirmed,
+        "approval": decision if isinstance(decision, dict) else {},
+        "segments": [],
+        "final_reply": "",
+    }
 
 
 async def send_email_node(state: AgentState) -> dict[str, Any]:
@@ -57,8 +70,8 @@ async def send_email_node(state: AgentState) -> dict[str, Any]:
         text = "Okay — I cancelled the email and did not send anything."
         return {
             "messages": [AIMessage(content=text)],
-            "final_reply": text,
             "interrupt_kind": "none",
+            **add_segment(state, text),
         }
 
     confirmation_id = f"EMC-{uuid.uuid4().hex[:8]}"
@@ -77,6 +90,6 @@ async def send_email_node(state: AgentState) -> dict[str, Any]:
         )
     return {
         "messages": [AIMessage(content=text)],
-        "final_reply": text,
         "interrupt_kind": "none",
+        **add_segment(state, text),
     }

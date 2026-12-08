@@ -32,15 +32,24 @@ def test_customer_ids_match_mcp():
     assert normalize_customer_id("see CUST-2 please") == "CUS-2"
     assert normalize_customer_id("cus-guest") == "CUS-GUEST"
     assert normalize_customer_id("null") == ""
+    assert normalize_customer_id("unknown") == ""
     assert normalize_order_id("order ord-1003") == "ORD-1003"
     assert normalize_order_id(None) == ""
+    assert normalize_order_id("null") == ""
+    assert normalize_order_id("unknown") == ""
+    assert normalize_order_id("ord id: unknown") == ""
 
 
 def test_draft_without_order_does_not_pick_one():
-    result = asyncio.run(draft_refund({}))
-    assert result["refund_draft"] == {}
-    assert result["interrupt_kind"] == "none"
-    assert after_draft(result) == "respond"
+    with patch("agent.graph.nodes.refund.call_mcp_tool", new=AsyncMock()) as tool:
+        for raw in (None, "", "unknown", "null", "none", "ord id: unknown"):
+            result = asyncio.run(draft_refund({"order_id": raw}))
+            assert result["refund_draft"] == {}
+            assert result["interrupt_kind"] == "none"
+            assert "ORD-" not in result["final_reply"]
+            assert "order id" in result["final_reply"].lower()
+            assert after_draft(result) == "respond"
+        tool.assert_not_called()
 
 
 def test_ineligible_order_does_not_interrupt():
@@ -67,4 +76,4 @@ def test_step_limit_closes_the_tool_call():
     assert after_main({**state, "step_count": 7}) == "tools"
     stopped = asyncio.run(stop_tool_loop(state))
     assert stopped["messages"][0].tool_call_id == "call-1"
-    assert "step limit" in stopped["final_reply"]
+    assert "step limit" in stopped["task_reply"]

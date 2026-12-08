@@ -1,4 +1,8 @@
-"""Intent classifier for cheap vs main routing."""
+"""Router: turns the latest customer message into an ordered plan of tasks.
+
+The router never answers the customer. It returns tasks; each task is then run by
+the cheap agent, the main agent, or the refund/email flow with its own prompt.
+"""
 
 from __future__ import annotations
 
@@ -14,8 +18,15 @@ from agent.models import get_cheap_model
 
 logger = logging.getLogger(__name__)
 
-_SYSTEM = """Classify the customer support message into exactly one intent.
-Return JSON only: {"intent": "<label>", "order_id": "<or null>", "customer_id": "<or null>"}
+INTENTS: tuple[str, ...] = ("chitchat", "policy", "order", "refund", "email", "out_of_scope")
+MAX_TASKS = 3
+READ_INTENTS = frozenset({"chitchat", "out_of_scope", "policy", "order"})
+_WRITE_ORDER = {"refund": 1, "email": 2}
+
+_SYSTEM = """You route customer support messages for a store. You never answer the customer.
+Split the latest message into the separate requests it contains, in the order they appear.
+Return JSON only:
+{"tasks": [{"intent": "<label>", "request": "<the part of the message for this task>", "order_id": "<or null>", "customer_id": "<or null>"}]}
 
 Labels:
 - chitchat: greetings, thanks, small talk, no support task
@@ -25,7 +36,21 @@ Labels:
 - email: wants an email sent (confirmation, receipt, written summary)
 - out_of_scope: unrelated to this store's support
 
-Extract ORD-#### order ids and CUS-# or CUS-GUEST customer ids when present."""
+Rules:
+- One task per distinct request. A message with a single request has exactly one task.
+- Do not split one request into several tasks. Several order ids in one lookup stay one order task.
+- A conditional such as "check if it is eligible and if so refund it" is one task for the action (refund).
+- A refund or email for several orders is one task per order.
+- "request" is the part of the message that task covers, copied or lightly trimmed.
+- Extract ORD-#### order ids and CUS-# or CUS-GUEST customer ids when present.
+- If an id is missing, or the customer says it is unknown, null, or none, return null for that field.
+- Never invent an id."""
+
+ROUTER_FAILED_REPLY = "Sorry, I couldn't process that just now. Please try sending it again."
+
+
+class RouterError(RuntimeError):
+    """The router model failed or returned something that is not a usable plan."""
 
 
 def _read_lookup(text: str) -> Intent | None:
@@ -46,26 +71,18 @@ def _read_lookup(text: str) -> Intent | None:
     return None
 
 
-def _heuristic(text: str) -> Intent:
-    forced = _read_lookup(text)
-    if forced:
-        return forced
-    lower = text.lower()
-    if any(w in lower for w in ("refund", "money back", "return my money")):
-        return "refund"
-    if any(w in lower for w in ("send me an email", "email me", "email confirmation", "send email")):
-        return "email"
-    if any(w in lower for w in ("order", "tracking", "shipment", "shipping status", "ord-")):
-        return "order"
-    if any(w in lower for w in ("policy", "return window", "warranty", "shipping terms")):
-        return "policy"
-    if any(w in lower for w in ("hello", "hi ", "hey", "thanks", "thank you", "bye")):
-        return "chitchat"
-    return "policy"
+_MISSING_IDS = frozenset({"", "null", "none", "unknown", "undefined", "n/a", "na", "nil"})
+
+
+def _missing_id(value: Any) -> bool:
+    if value is None:
+        return True
+    return str(value).strip().lower() in _MISSING_IDS
 
 
 def normalize_order_id(value: Any) -> str:
-    if value is None:
+    """Keep a real ORD-#### id. Null, blank, and words like 'unknown' are missing."""
+    if _missing_id(value):
         return ""
     match = re.search(r"ORD-\d+", str(value), re.I)
     return match.group(0).upper() if match else ""
@@ -73,60 +90,132 @@ def normalize_order_id(value: Any) -> str:
 
 def normalize_customer_id(value: Any) -> str:
     """MCP ids are CUS-1 and CUS-GUEST. Accept the old CUST- prefix too."""
-    if value is None:
+    if _missing_id(value):
         return ""
     text = re.sub(r"\bCUST-", "CUS-", str(value), flags=re.I)
     match = re.search(r"CUS-(?:GUEST|\d+)", text, re.I)
     return match.group(0).upper() if match else ""
 
 
-def _extract_ids(text: str) -> tuple[str, str]:
-    return normalize_order_id(text), normalize_customer_id(text)
+def _all_order_ids(text: str) -> list[str]:
+    return [m.upper() for m in re.findall(r"ORD-\d+", text, re.I)]
 
 
-async def classify_intent(messages: list[Any]) -> dict[str, Any]:
-    """Classify latest user message. Falls back to heuristics if the LLM fails."""
-    last_user = ""
+def _all_customer_ids(text: str) -> list[str]:
+    text = re.sub(r"\bCUST-", "CUS-", text, flags=re.I)
+    return [m.upper() for m in re.findall(r"CUS-(?:GUEST|\d+)", text, re.I)]
+
+
+def _unique(items: list[str]) -> list[str]:
+    return list(dict.fromkeys(item for item in items if item))
+
+
+def last_user_text(messages: list[Any]) -> str:
     for msg in reversed(messages):
         content = getattr(msg, "content", None) or (msg.get("content") if isinstance(msg, dict) else "")
         role = getattr(msg, "type", None) or (msg.get("role") if isinstance(msg, dict) else "")
-        if role in ("human", "user") or getattr(msg, "type", "") == "human":
-            last_user = content if isinstance(content, str) else str(content)
-            break
-    if not last_user and messages:
+        if role in ("human", "user"):
+            return content if isinstance(content, str) else str(content)
+    if messages:
         last = messages[-1]
-        last_user = getattr(last, "content", "") or str(last)
+        return str(getattr(last, "content", "") or last)
+    return ""
 
-    order_id, customer_id = _extract_ids(last_user)
-    # These reads must reach the main agent. The cheap model files them as refund
-    # or out_of_scope, and the refund flow calls MCP without a model tool call.
-    forced = _read_lookup(last_user)
-    if forced:
-        return {"intent": forced, "order_id": order_id, "customer_id": customer_id}
+
+def parse_tasks(raw: str, message: str) -> list[dict[str, Any]]:
+    """Parse the router JSON. Raises RouterError when there is no usable task."""
+    start, end = raw.find("{"), raw.rfind("}")
+    if start < 0 or end <= start:
+        raise RouterError("router returned no JSON object")
+    try:
+        data = json.loads(raw[start : end + 1])
+    except json.JSONDecodeError as exc:
+        raise RouterError(f"router returned invalid JSON: {exc}") from exc
+    items = data.get("tasks")
+    if not items and data.get("intent"):
+        items = [data]
+    if not isinstance(items, list):
+        raise RouterError("router JSON has no tasks list")
+
+    tasks: list[dict[str, Any]] = []
+    for item in items:
+        if not isinstance(item, dict) or item.get("intent") not in INTENTS:
+            continue
+        request = str(item.get("request") or "").strip() or message
+        tasks.append(
+            {
+                "intent": item["intent"],
+                "request": request,
+                "order_id": normalize_order_id(item.get("order_id")),
+                "customer_id": normalize_customer_id(item.get("customer_id")),
+            }
+        )
+    if not tasks:
+        raise RouterError("router returned no valid task")
+    return tasks
+
+
+def build_plan(raw_tasks: list[dict[str, Any]], message: str) -> tuple[list[dict[str, Any]], bool]:
+    """Turn the router's tasks into the ordered list the graph runs.
+
+    Fixes tasks the model filed as refund/out_of_scope when they are read lookups, fills ids
+    from the task text, drops chitchat next to real work, merges same-intent read tasks,
+    runs reads before writes (refund, then email), and keeps at most MAX_TASKS.
+    Returns the tasks and whether any were left out.
+    """
+    tasks: list[dict[str, Any]] = []
+    for raw in raw_tasks:
+        request = str(raw.get("request") or message)
+        intent = raw["intent"]
+        if intent in ("refund", "out_of_scope") and _read_lookup(request) == "order":
+            intent = "order"
+        order_ids = _unique([normalize_order_id(raw.get("order_id")), *_all_order_ids(request)])
+        customer_ids = _unique([normalize_customer_id(raw.get("customer_id")), *_all_customer_ids(request)])
+        tasks.append(
+            {
+                "intent": intent,
+                "request": request,
+                "order_id": order_ids[0] if order_ids else "",
+                "customer_id": customer_ids[0] if customer_ids else "",
+                "order_ids": order_ids,
+                "customer_ids": customer_ids,
+            }
+        )
+
+    if any(task["intent"] != "chitchat" for task in tasks):
+        tasks = [task for task in tasks if task["intent"] != "chitchat"]
+
+    merged: list[dict[str, Any]] = []
+    for task in tasks:
+        twin = next(
+            (m for m in merged if m["intent"] == task["intent"] and task["intent"] in READ_INTENTS),
+            None,
+        )
+        if twin is None:
+            merged.append(task)
+            continue
+        twin["request"] = f"{twin['request']} {task['request']}".strip()
+        twin["order_ids"] = _unique([*twin["order_ids"], *task["order_ids"]])
+        twin["customer_ids"] = _unique([*twin["customer_ids"], *task["customer_ids"]])
+        twin["order_id"] = twin["order_ids"][0] if twin["order_ids"] else ""
+        twin["customer_id"] = twin["customer_ids"][0] if twin["customer_ids"] else ""
+
+    merged.sort(key=lambda task: _WRITE_ORDER.get(task["intent"], 0))
+    return merged[:MAX_TASKS], len(merged) > MAX_TASKS
+
+
+async def classify_intent(messages: list[Any]) -> list[dict[str, Any]]:
+    """Ask the cheap model for the task list. Raises RouterError on any failure."""
+    message = last_user_text(messages)
     try:
         model = get_cheap_model()
-        resp = await model.ainvoke(
-            [SystemMessage(content=_SYSTEM), HumanMessage(content=last_user)]
-        )
-        raw = resp.content if isinstance(resp.content, str) else str(resp.content)
-        raw = raw.strip()
-        if raw.startswith("```"):
-            raw = raw.strip("`")
-            if raw.startswith("json"):
-                raw = raw[4:]
-        data = json.loads(raw)
-        intent = data.get("intent") or _heuristic(last_user)
-        if intent not in {"chitchat", "policy", "order", "refund", "email", "out_of_scope"}:
-            intent = _heuristic(last_user)
-        return {
-            "intent": intent,
-            "order_id": normalize_order_id(data.get("order_id")) or order_id,
-            "customer_id": normalize_customer_id(data.get("customer_id")) or customer_id,
-        }
+        resp = await model.ainvoke([SystemMessage(content=_SYSTEM), HumanMessage(content=message)])
     except Exception as exc:  # noqa: BLE001
-        logger.warning("Intent LLM failed (%s); using heuristics", exc)
-        return {
-            "intent": _heuristic(last_user),
-            "order_id": order_id,
-            "customer_id": customer_id,
-        }
+        raise RouterError(f"router model failed: {exc}") from exc
+    raw = resp.content if isinstance(resp.content, str) else str(resp.content)
+    return parse_tasks(raw, message)
+
+
+async def plan_message(messages: list[Any]) -> tuple[list[dict[str, Any]], bool]:
+    raw = await classify_intent(messages)
+    return build_plan(raw, last_user_text(messages))

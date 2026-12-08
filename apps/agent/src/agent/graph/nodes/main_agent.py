@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from typing import Any, Literal
 
@@ -9,8 +10,10 @@ from langchain_core.messages import AIMessage, BaseMessage, SystemMessage, ToolM
 from langchain_core.runnables import RunnableConfig
 
 from agent.clients import rag_retrieve
+from agent.graph.context import add_segment, current_task, task_messages, task_request
 from agent.graph.state import AgentState
 from agent.models import get_main_model
+from agent.routing.intent import normalize_order_id
 from agent.prompt_cache import active_arm, cache_control, record_model_call, request_body
 from agent.tools import get_main_agent_tools
 
@@ -31,18 +34,60 @@ Checking eligibility is not a refund request. If the customer wants a refund iss
 tell them to ask explicitly for that so the dedicated flow can run (or continue if already in progress)."""
 
 MAX_STEPS = 8
+STEP_LIMIT_REPLY = "I couldn't finish that lookup within the step limit. A person can take it from here."
+
+
+def task_instruction(state: AgentState) -> str:
+    """Per-task prompt. It follows the cached base block, so the cached prefix stays the same."""
+    task = current_task(state)
+    if not task:
+        return ""
+    intent = task.get("intent")
+    phase = state.get("phase") or "answer"
+    order_ids = ", ".join(task.get("order_ids") or []) or str(state.get("order_id") or "")
+    customer_ids = ", ".join(task.get("customer_ids") or []) or str(state.get("customer_id") or "")
+    known = []
+    if order_ids:
+        known.append(f"Order ids: {order_ids}.")
+    if customer_ids:
+        known.append(f"Customer ids: {customer_ids}.")
+    known_text = " ".join(known)
+    scope = ""
+    if len(state.get("tasks") or []) > 1:
+        scope = f"\nThe message has other parts that are handled separately. Handle only this part: {task_request(state)}"
+
+    if phase == "gather_refund":
+        return (
+            "Task: the customer wants a refund but no order id is known. Do not issue or promise anything. "
+            "Use read tools to find which order they mean, for example get_customer for recent orders when a "
+            f"customer id is known. {known_text}\n"
+            "Finish with one line: ORDER_ID: ORD-#### if exactly one order clearly matches, "
+            f"otherwise ORDER_ID: NONE.{scope}"
+        )
+    if phase == "gather_email":
+        return (
+            "Task: collect facts for an email the customer asked for. "
+            f"{known_text} Look up each known id with the read tools.\n"
+            "Finish with a short plain-text summary of the facts you found (status, items, totals, refund "
+            f"state). Do not draft the email and do not say anything was sent.{scope}"
+        )
+    if intent == "policy":
+        return (
+            "Task: policy question. Answer only from the retrieved policy context. "
+            f"Do not call lookup tools for this task.{scope}"
+        )
+    return (
+        f"Task: order or customer lookup. {known_text}\n"
+        "Use a tool for each lookup, once per id. If the id you need is missing, ask for it; never guess one."
+        f"{scope}"
+    )
 
 
 async def prepare_main(state: AgentState) -> dict[str, Any]:
-    """Optional RAG retrieve for policy intent."""
-    updates: dict[str, Any] = {"step_count": 0}
-    if state.get("intent") == "policy":
-        last = ""
-        for msg in reversed(state.get("messages") or []):
-            if getattr(msg, "type", None) == "human":
-                last = getattr(msg, "content", "") or ""
-                break
-        rag = await rag_retrieve(str(last))
+    """Optional RAG retrieve for policy tasks. Other tasks start with no policy context."""
+    updates: dict[str, Any] = {"step_count": 0, "documents": [], "citations": []}
+    if state.get("intent") == "policy" and (state.get("phase") or "answer") == "answer":
+        rag = await rag_retrieve(task_request(state))
         docs = []
         for document in rag.get("documents") or []:
             uploaded = document.get("uploaded_at")
@@ -60,22 +105,28 @@ async def prepare_main(state: AgentState) -> dict[str, Any]:
 
 
 def main_messages(state: AgentState) -> list[BaseMessage]:
-    """Stable instruction block first. Retrieved policy follows it, uncached.
+    """Stable instruction block first. The task prompt and retrieved policy follow it, uncached.
 
-    The two stay separate so a policy question does not change the cached prefix.
-    cache_control is added only while caching is on, so the text itself matches
-    the off arm of the eval.
+    They stay separate so a different task or policy question does not change the
+    cached prefix. cache_control is added only while caching is on, so the text
+    itself matches the off arm of the eval.
     """
     instruction: dict[str, Any] = {"type": "text", "text": _SYSTEM}
     control = cache_control()
     if control is not None:
         instruction["cache_control"] = control
     messages: list[BaseMessage] = [SystemMessage(content=[instruction])]
+    extra: list[str] = []
+    task_text = task_instruction(state)
+    if task_text:
+        extra.append(task_text)
     docs = state.get("documents") or []
     if docs:
         body = "\n".join(str(d.get("content") or d.get("answer") or d) for d in docs)
-        messages.append(SystemMessage(content=f"Retrieved policy context:\n{body}"))
-    messages.extend(state.get("messages") or [])
+        extra.append(f"Retrieved policy context:\n{body}")
+    if extra:
+        messages.append(SystemMessage(content="\n\n".join(extra)))
+    messages.extend(task_messages(state))
     return messages
 
 
@@ -177,20 +228,20 @@ async def main_agent(state: AgentState, config: RunnableConfig) -> dict[str, Any
     updates: dict[str, Any] = {"messages": [assembled], "step_count": step}
     if not getattr(assembled, "tool_calls", None):
         text = assembled.content if isinstance(assembled.content, str) else str(assembled.content)
-        updates["final_reply"] = text
+        updates["task_reply"] = text
     return updates
 
 
-def after_main(state: AgentState) -> Literal["tools", "stop", "respond"]:
+def after_main(state: AgentState) -> Literal["tools", "stop", "done"]:
     messages = state.get("messages") or []
     if not messages:
-        return "respond"
+        return "done"
     last = messages[-1]
     if isinstance(last, AIMessage) and last.tool_calls:
         if int(state.get("step_count") or 0) < MAX_STEPS:
             return "tools"
         return "stop"
-    return "respond"
+    return "done"
 
 
 async def stop_tool_loop(state: AgentState) -> dict[str, Any]:
@@ -204,5 +255,36 @@ async def stop_tool_loop(state: AgentState) -> dict[str, Any]:
         )
         for index, call in enumerate(calls)
     ]
-    text = "I couldn't finish that lookup within the step limit. A person can take it from here."
-    return {"messages": notes, "final_reply": text}
+    return {"messages": notes, "task_reply": STEP_LIMIT_REPLY}
+
+
+async def finish_main(state: AgentState) -> dict[str, Any]:
+    """End of a main-agent task. An answer becomes a reply block; a gather feeds the next flow."""
+    phase = state.get("phase") or "answer"
+    text = str(state.get("task_reply") or "").strip()
+    if phase == "answer":
+        return add_segment(state, text)
+
+    stopped = text == STEP_LIMIT_REPLY
+    updates: dict[str, Any] = {"gather_notes": "" if stopped else text}
+    if phase == "gather_refund" and not stopped:
+        match = re.search(r"ORDER_ID:\s*(ORD-\d+)", text, re.I)
+        candidate = normalize_order_id(match.group(1)) if match else ""
+        results = " ".join(
+            str(getattr(m, "content", ""))
+            for m in (state.get("messages") or [])[int(state.get("scratch_start") or 0) :]
+            if getattr(m, "type", None) == "tool"
+        )
+        # Only an id a tool actually returned counts, never one the model made up.
+        if candidate and candidate.lower() in results.lower():
+            updates["order_id"] = candidate
+    return updates
+
+
+def after_finish(state: AgentState) -> Literal["load_refund_memory", "draft_email", "advance"]:
+    phase = state.get("phase") or "answer"
+    if phase == "gather_refund":
+        return "load_refund_memory"
+    if phase == "gather_email":
+        return "draft_email"
+    return "advance"
