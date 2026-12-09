@@ -122,6 +122,37 @@ def last_user_text(messages: list[Any]) -> str:
     return ""
 
 
+_RETRY = re.compile(
+    r"^(?:(?:please|pls|can you|could you|just|now)\s+)*"
+    r"(?:(?:try|check|search|ask|answer|do|run|look it up)(?: it| that| this)?\s+)?"
+    r"(?:again|once more|one more time)(?:\s+please)?$"
+    r"|^(?:please\s+)?retry(?:\s+please)?$"
+)
+
+
+def is_retry(text: str) -> bool:
+    """True for a message that only asks to repeat the last request, e.g. "try again"."""
+    return bool(_RETRY.match(re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", text)).strip().lower()))
+
+
+def resolve_retry(messages: list[Any]) -> str:
+    """The text to route. A bare "try again" stands for the last real request before it.
+
+    Alone it reads as chitchat, so the turn would skip retrieval and tool lookups.
+    """
+    humans: list[str] = []
+    for msg in messages:
+        role = getattr(msg, "type", None) or (msg.get("role") if isinstance(msg, dict) else "")
+        if role in ("human", "user"):
+            content = getattr(msg, "content", None) or (msg.get("content") if isinstance(msg, dict) else "")
+            humans.append(content if isinstance(content, str) else str(content))
+    if len(humans) > 1 and is_retry(humans[-1]):
+        for earlier in reversed(humans[:-1]):
+            if not is_retry(earlier):
+                return earlier
+    return last_user_text(messages)
+
+
 def parse_tasks(raw: str, message: str) -> list[dict[str, Any]]:
     """Parse the router JSON. Raises RouterError when there is no usable task."""
     start, end = raw.find("{"), raw.rfind("}")
@@ -206,7 +237,7 @@ def build_plan(raw_tasks: list[dict[str, Any]], message: str) -> tuple[list[dict
 
 async def classify_intent(messages: list[Any]) -> list[dict[str, Any]]:
     """Ask the cheap model for the task list. Raises RouterError on any failure."""
-    message = last_user_text(messages)
+    message = resolve_retry(messages)
     try:
         model = get_cheap_model()
         resp = await model.ainvoke([SystemMessage(content=_SYSTEM), HumanMessage(content=message)])
@@ -218,4 +249,4 @@ async def classify_intent(messages: list[Any]) -> list[dict[str, Any]]:
 
 async def plan_message(messages: list[Any]) -> tuple[list[dict[str, Any]], bool]:
     raw = await classify_intent(messages)
-    return build_plan(raw, last_user_text(messages))
+    return build_plan(raw, resolve_retry(messages))

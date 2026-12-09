@@ -69,7 +69,7 @@ flowchart TD
   respond --> endNode([END])
 ```
 
-- **Routing.** `CHEAP_MODEL` only plans. It splits the latest message into tasks (`chitchat`, `out_of_scope`, `policy`, `order`, `refund`, `email`), each with its own `request`, `ORD-####` and `CUS-#` ids. It never writes to the customer. If the call fails or returns no usable task, the turn replies with a retry message, logs the error, and changes nothing else. There is no keyword fallback and no retry.
+- **Routing.** `CHEAP_MODEL` only plans. It splits the latest message into tasks (`chitchat`, `out_of_scope`, `policy`, `order`, `refund`, `email`), each with its own `request`, `ORD-####` and `CUS-#` ids. It never writes to the customer. If the call fails or returns no usable task, the turn replies with a retry message, logs the error, and changes nothing else. There is no keyword fallback and no retry. The one exception to "latest message only": when the message is just a retry phrase ("try again", "check again", "retry"), `resolve_retry` routes the last real user message instead, so the turn is not filed as chitchat and still retrieves or looks up.
 - **Plan.** `build_plan` (in `routing/intent.py`) turns the router output into at most 3 tasks. A refund or out-of-scope task that is really a read lookup becomes `order`. Chitchat is dropped when real work is present. Same-intent reads merge into one task (two order ids, one order call). Reads run first, then refund, then email. Tasks past 3 are left out and the reply says so.
 - **One agent call per task.** `begin_task` loads the task and `advance` moves on. Each task sees the conversation up to the user's message, never the reply blocks written earlier in the turn. Blocks are joined into `final_reply`, with a short heading per task only when there are several.
 - **Two model tiers.** `CHEAP_MODEL` routes, summarizes, and answers chitchat and out-of-scope tasks (one prompt each, no tools). `MAIN_MODEL` answers policy and order tasks, gathers facts for refund and email, and is the only model with tools.
@@ -122,7 +122,7 @@ Every case has a `description` that says whether it is a positive, negative, edg
 - **AGENT-TD-15** — Threads paused before chat history existed have no approval row until the customer sends another message.
 - **AGENT-TD-6** — The email recipient is hard-coded (the body is model-written, with a template if that call fails); `EMAIL_PROVIDER` other than `stub` reports `sent` without sending.
 - **AGENT-TD-7** — No weak-retrieval refusal; citations are kept in state but not returned by `/chat`.
-- **AGENT-TD-8** — The router sees only the last message, so "yes please" loses context.
+- **AGENT-TD-8** — The router sees only the last message, so "yes please" loses context. Only bare retry phrases are resolved (to the previous real request); other follow-ups are not.
 - **AGENT-TD-16** — Gather-phase notes stay in the message history as an assistant message the customer never saw. A queued email draft reaches the customer through the thread history after the operator resumes the refund.
 - **AGENT-TD-9** — If Postgres is down at startup, every request returns 503 until restart.
 - **AGENT-TD-10** — The summary message is appended after the recent messages instead of before.

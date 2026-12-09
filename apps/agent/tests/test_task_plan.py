@@ -18,7 +18,9 @@ from agent.routing.intent import (
     ROUTER_FAILED_REPLY,
     RouterError,
     build_plan,
+    is_retry,
     parse_tasks,
+    resolve_retry,
 )
 
 
@@ -41,6 +43,33 @@ def test_parse_tasks_reads_a_task_list_and_the_old_single_shape():
 def test_parse_tasks_rejects_unusable_output(bad):
     with pytest.raises(RouterError):
         parse_tasks(bad, "msg")
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Try again", "try again.", "Please try again!", "retry", "check again", "can you try that again?", "again", "do it again", "one more time"],
+)
+def test_retry_phrases_are_recognised(text):
+    assert is_retry(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["hi", "thanks", "what is the return window?", "refund ORD-1001 again", "I tried again and it failed", "where is ORD-1002"],
+)
+def test_real_messages_are_not_retries(text):
+    assert not is_retry(text)
+
+
+def test_retry_routes_the_last_real_request():
+    ask = HumanMessage(content="How long do I have to request a refund?")
+    miss = AIMessage(content="I don't have that policy.")
+    assert resolve_retry([ask, miss, HumanMessage(content="Try again")]) == ask.content
+    # Skips earlier retries, and ignores assistant text.
+    assert resolve_retry([ask, miss, HumanMessage(content="try again"), miss, HumanMessage(content="Try again")]) == ask.content
+    # Nothing to repeat, or not a retry: the message itself.
+    assert resolve_retry([HumanMessage(content="Try again")]) == "Try again"
+    assert resolve_retry([ask, miss, HumanMessage(content="thanks")]) == "thanks"
 
 
 def test_plan_drops_chitchat_next_to_real_work_but_keeps_it_alone():
@@ -264,6 +293,26 @@ def test_two_read_tasks_run_separately_and_share_one_reply():
     assert reply.index("**Policy**") < reply.index("**Order**")
     assert "30 days" in reply and "in transit" in reply
     assert [call.args[0] for call in mcp.await_args_list] == ["get_order"]
+
+
+def test_try_again_routes_the_earlier_question_and_retrieves_for_it():
+    class RouterByText(FakeCheap):
+        async def ainvoke(self, messages):
+            self.calls.append(messages)
+            if "You route customer support" in str(messages[0].content):
+                text = messages[1].content
+                intent = "chitchat" if text.lower().startswith("try again") else "policy"
+                return AIMessage(content=json.dumps({"tasks": [raw(intent, text)]}))
+            return AIMessage(content="Hello!")
+
+    async def scenario(graph):
+        config = cfg("t-retry")
+        await graph.ainvoke({"messages": [HumanMessage(content="How long do I have to request a refund?")]}, config)
+        return await graph.ainvoke({"messages": [HumanMessage(content="Try again")]}, config)
+
+    (state, _) = run_graph(RouterByText(), FakeMain(), scenario)
+    assert state["tasks"][0]["intent"] == "policy"
+    assert state["tasks"][0]["request"] == "How long do I have to request a refund?"
 
 
 def test_router_failure_gives_a_retry_reply_and_calls_no_agent():
